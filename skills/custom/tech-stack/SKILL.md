@@ -81,4 +81,4 @@ OpenTelemetry for traces, metrics and logs on the server. What to record, and ho
 
 ## Per project (ask the user)
 
-Deployment and hosting, telemetry backend, background jobs, realtime, rate limiting, storage provider. Languages other than TypeScript have no default here.
+Deployment and hosting (the pipeline around it is in `pipeline-standards`), telemetry backend, background jobs, realtime, rate limiting, storage provider. Languages other than TypeScript have no default here.
