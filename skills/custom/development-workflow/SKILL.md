@@ -36,7 +36,9 @@ The user's policies stay in force in every case: a confirmed bug gets a failing 
 
 ## 2. Plan
 
-Write the plan to `docs/plans/<YYYY-MM-DD>-<slug>.md` on the feature branch and commit it. When a Linear issue exists, link the plan from it. Linear holds what and why. The plan holds how.
+Write the plan to `.plans/<YYYY-MM-DD>-<slug>.md` in the repository root. The plan is a working file and is never committed. `.plans/` is in the user's global Git ignore file. Run `git check-ignore .plans/` first. When it is not ignored, write the plan to the session scratch directory instead.
+
+Linear holds what and why. The plan holds how. An agent in a different checkout cannot see the file, so put the plan text in its brief.
 
 ```markdown
 # <title>
@@ -78,7 +80,7 @@ Rules:
 - Build one slice at a time, in plan order.
 - Each slice includes its tests, written before or with the code. For a bug, the failing test comes first.
 - Run the checks for the packages you touched before each commit. One commit for each slice, with checks passing.
-- Tick the slice in the plan file in the same commit.
+- Tick the slice in the plan file.
 - When the build must differ from the plan, change the plan file and tell the user what changed and why. When the difference changes a decision from the grill, stop and ask first.
 
 ## 4. Test round
@@ -114,9 +116,7 @@ When the run finds a bug: write a failing test, fix it, run the test round again
 
 ## 6. Report
 
-Remove the plan file in the final commit. Lasting decisions are already in ADRs or in the Linear issue.
-
-Then report to the user:
+Report to the user:
 
 - What was built, by slice.
 - The test round: each command and its result.
@@ -124,5 +124,7 @@ Then report to the user:
 - Bugs that the dogfood run found, and their fixes.
 - Differences from the approved plan.
 - What was not done or not checked.
+
+Then delete the plan file. Lasting decisions are already in ADRs or in the Linear issue.
 
 Attach the screenshots to the pull request when one is opened. Do not push or open a pull request unless the user asks.
