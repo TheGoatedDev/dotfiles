@@ -47,11 +47,11 @@ Look up current docs with `find-docs` before you write setup code for any item b
 
 ## Telemetry
 
-OpenTelemetry for traces, metrics and logs on the server.
+OpenTelemetry for traces, metrics and logs on the server. What to record, and how, is in the `o11y-standards` skill (wide events).
 
 - Node: `@opentelemetry/sdk-node` + `@opentelemetry/auto-instrumentations-node`, loaded with `node --import ./instrumentation.ts` before the app.
 - Hono routes: `@hono/otel`. Drizzle queries come through the `pg` auto-instrumentation.
-- Logs: `pino`, bridged with `@opentelemetry/instrumentation-pino` so records carry trace IDs.
+- Logs: `pino`, bridged with `@opentelemetry/instrumentation-pino` so records carry trace IDs. Log only outside a unit of work (startup, shutdown); inside one, add fields to the wide event.
 - Export plain OTLP only. Configure with `OTEL_*` env vars (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`). No vendor SDKs or distros. The backend is chosen per project.
 - Manual spans only for business operations.
 - Server only. Browser and mobile errors and replays stay in PostHog.

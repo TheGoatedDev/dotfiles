@@ -102,7 +102,7 @@ RFC 9457 `application/problem+json`:
 
 - **Idempotency:** require an `Idempotency-Key` header on a `POST` that moves money or has external side effects (email, charge). Accept it on other `POST`s. Store the key with the response and replay the response on retry.
 - **Auth:** your own apps use Better Auth session cookies (bearer token on Expo). Third parties use API keys from the Better Auth `apiKey` plugin, sent as `Authorization: Bearer`. Add API keys only when a project has third-party consumers.
-- **Tracing:** accept and propagate W3C `traceparent` (OTel does this). Return `X-Request-Id` and generate it when the client does not send one.
+- **Tracing:** accept and propagate W3C `traceparent` (OTel does this). Return `X-Request-Id`. When the client does not send one, use the trace ID. What goes on the request's wide event is in the `o11y-standards` skill.
 - **Rate limits:** IETF `RateLimit` and `RateLimit-Policy` headers, plus `Retry-After` on `429`. Whether and how to limit is a per-project decision.
-- **CORS:** an explicit origin allowlist from env. Allow credentials only for your own origins. Never `*` with credentials.
+- **CORS:** an explicit origin allowlist from env. Allow credentials only for your own origins. Never `*` with credentials. Allow the request headers `Idempotency-Key`, `X-Request-Id`, `X-PostHog-Session-ID`, `X-PostHog-Distinct-ID`, `X-Client-Version` and `X-Client-Platform`. Expose `X-Request-Id`, `Location`, `Retry-After`, `ETag` and the `RateLimit` headers.
 - **Health:** `GET /health` for liveness (checks no dependencies) and `GET /ready` for readiness (pings the DB). Both sit outside `/v1` and are left out of the spec.
