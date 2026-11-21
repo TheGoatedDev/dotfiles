@@ -47,7 +47,25 @@ Deleting workflow files does not destroy the deployed environment. Say this each
 2. Read `.github/workflows/` and list what exists.
 3. Classify each required workflow: compliant, non-compliant or missing.
 4. Keep the project's own deployment logic: bootstrap steps, builds, deploy commands, waits, database migrations, teardown steps. Move it into the reusable workflows below. Do not replace its commands or tools.
-5. Keep the runner and the action pinning style that the repository already has. Otherwise use `ubuntu-latest` and major version tags.
+5. Keep the action pinning style that the repository already has. Otherwise use major version tags.
+6. Read the branch protection of `main` and note which checks are required. The docs-only rule in `ci.yml` depends on it.
+
+## Minutes
+
+GitHub bills each job separately and rounds it up to a whole minute. Standard runners are free on public repositories, so these rules matter most on private ones. Priority: fewest billed minutes for CI and review, shortest wall-clock time for production deploys.
+
+- **Few jobs:** a job pays for checkout, setup and rounding each time. Put work in one job unless parallel jobs save real time on a production deploy.
+- **Runner:** every job uses `runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}`. A repository or organisation variable then moves it to another runner (for example Blacksmith) with no workflow edit. A runner service can need its own cache actions. Change those in the same step. Never put a self-hosted runner on a public repository: a pull request from a fork can run code on it.
+- **Timeouts:** every job sets `timeout-minutes`: 10 for checks, versioning and infrastructure previews, 30 for a deploy, 15 for a teardown. The default is 360.
+- **Caches:** `actions/setup-node` with `cache: pnpm`. Turbo's task cache (`.turbo/cache`) in `actions/cache`, keyed by commit SHA with a prefix restore key. Docker builds with the GitHub Actions layer cache (`type=gha`). See the `turborepo` skill for the details.
+- **Storage:** `retention-days: 7` on every uploaded artifact. Upload Playwright traces and reports only when a test fails.
+- **Dependency updates:** Renovate groups all non-major updates into one weekly pull request. Major updates stay separate.
+
+  ```json
+  { "extends": ["config:recommended", "schedule:weekly", "group:allNonMajor"] }
+  ```
+
+- **No sharding** of tests across jobs. It buys speed with minutes.
 
 ## Required workflows
 
@@ -76,14 +94,33 @@ Do not test for a bot author. That also skips other bots.
 
 ### `ci.yml`
 
-- Checks only: Biome, typecheck and Vitest, run through Turbo. No deployment. Read-only permissions.
-- When the project has an API, also run the two checks from `api-standards`: the generated client matches the code, and `oasdiff breaking` passes.
-- Concurrency group `ci-${{ github.event.pull_request.number }}`, `cancel-in-progress: true`.
+- Checks only: Biome, typecheck and Vitest. No deployment. Read-only permissions.
+- One job. Install once, then `turbo run lint typecheck test --affected`. Turbo runs the tasks in parallel on the runner. Check out with enough history to compare with the base branch (`fetch-depth: 0`).
+- When the project has an API, the same job also runs the two checks from `api-standards`: the generated client matches the code, and `oasdiff breaking` passes.
+- No E2E tests here. They run against a deployed environment (see `deploy-review.yml` and `deploy-uat.yml`).
+- Draft pull requests do not run CI. It starts when the pull request is marked ready. `workflow_dispatch` runs it by hand on any branch.
+
+  ```yaml
+  on:
+    pull_request:
+      types: [opened, synchronize, reopened, ready_for_review]
+    workflow_dispatch:
+
+  jobs:
+    ci:
+      if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.pull_request.draft && !startsWith(github.head_ref, 'release-please--')) }}
+  ```
+
+- A change to only Markdown or `docs/**` does not run the checks:
+  - `main` has no required checks: use `paths-ignore` on the trigger. The workflow does not start.
+  - `main` has required checks: do not use `paths-ignore`, because a check that never starts blocks the merge. Make the first step a `dorny/paths-filter` and skip the other steps when only docs changed. The job reports success.
+- Concurrency group `ci-${{ github.event.pull_request.number || github.ref }}`, `cancel-in-progress: true`.
 
 ### `preview-infra.yml`
 
 - Path filter: the infrastructure directory, its lockfiles and this workflow file.
 - Run the tool's plan or preview command against production with production credentials, in the `prod` GitHub Environment. Never apply.
+- Draft pull requests do not run it. Use the same `types` and draft condition as `ci.yml`.
 - Concurrency group `preview-infra-${{ github.event.pull_request.number }}`, `cancel-in-progress: true`.
 
 ### `deploy-review.yml`
@@ -93,6 +130,8 @@ Do not test for a bot author. That also skips other bots.
 - Destroy when the pull request closes, or when that label is removed.
 - Environment name: `pr-<number>`.
 - Deploy calls `_deploy.yml` with the `dev` credentials and the pull request's base and head as comparison refs. Destroy calls `_teardown.yml`.
+- The label is an explicit request, so a draft pull request with the label deploys.
+- After a successful deploy, an `e2e` job runs Playwright against the URL of the review environment. Chromium only, one job.
 - A review environment takes its configuration from the committed `dev` configuration. `dev` is a template for review environments, not a deployed environment. Generated configuration is never committed.
 - Concurrency group `deploy-review-${{ github.event.pull_request.number }}`, `cancel-in-progress: false`.
 
@@ -108,6 +147,7 @@ Do not test for a bot author. That also skips other bots.
   Do not use `paths-ignore` for this. It hides the run.
 - Create the environment when it does not exist. Never change an existing one outside `_deploy.yml`.
 - Call `_deploy.yml` once with the `dev` credentials. On push, the comparison refs are `github.event.before` and `github.sha`. On `workflow_dispatch`, treat everything as changed.
+- After a successful deploy, an `e2e` job runs Playwright against UAT with the full browser matrix, in one job.
 - UAT is never torn down by a workflow.
 - Concurrency group `deploy-uat`, `cancel-in-progress: false`.
 
@@ -148,7 +188,11 @@ Do not test for a bot author. That also skips other bots.
 
 Inputs: the target GitHub Environment, the environment name (`pr-12`, `uat`, `production`), the comparison refs `base` and `ref`, an optional `checkout_ref`, and an optional `created` flag for a first deploy. Callers own the triggers and the concurrency.
 
-Use this job order when the repository has these phases. Leave out a phase that the repository does not have. Do not add jobs to match the picture.
+Output: the URL of the deployed environment, for the caller's `e2e` job.
+
+A repository with one app uses one job. The phases below are its steps, in the same order, with the same skip conditions as step-level `if`. A repository with two or more apps uses the job graph, because parallel builds then save real time.
+
+Leave out a phase that the repository does not have. Do not add jobs to match the picture.
 
 ```text
 detect-changes
@@ -164,6 +208,7 @@ migrate-db  build-*   (one job per app, in parallel)
 - **Skipping:** skip an unchanged phase with a job-level `if`. Do not add steps that only print "nothing to do". A job that must run after a skipped job accepts `success` or `skipped` from it.
 - **Infrastructure:** `deploy-infra` only provisions. It runs when the infrastructure changed or `created` is true. It never waits for a build.
 - **Builds:** one build job per app, all after `deploy-infra`, in parallel with each other and with the migration. Each build produces one immutable artifact or image, named with the deploy commit SHA. When `checkout_ref` is set, every checkout uses it, and the SHA is the SHA of that ref.
+- **Reuse:** before it builds a container image, the build checks the registry for the tag of that SHA (`docker manifest inspect`). When the image exists, skip the build and deploy that image. A rollback or a re-run then builds nothing. A build that is a workflow artifact belongs to one run, so it always builds.
 - **Deploys:** a deploy job downloads the artifact of its build and never builds again. It runs after the migration and its own build.
 - **Migrations:** run after the infrastructure. A migration must be backward-compatible with the running version and safe to run twice. Two migrations for one database never run at the same time.
 - **Verification:** the workflow succeeds only after the deployed app answers `GET /ready` (see `api-standards`).
@@ -199,4 +244,4 @@ The repository root has `release-please-config.json` and `.release-please-manife
 
 ## Finish
 
-Run `actionlint` on the changed workflows when it is available. Report the classification of each workflow and what changed. State the UAT result each time: `UAT: enabled`, `UAT: absent (not needed)` or `UAT: mismatch`. In Migrate mode, open the pull request, list the created, changed and unchanged workflows and the deployment logic you kept, and give the pull request URL.
+Run `actionlint` on the changed workflows when it is available. In Review mode, also report each job that has no `timeout-minutes`, each check split across jobs that could be one job, and E2E tests that run in `ci.yml`. Report the classification of each workflow and what changed. State the UAT result each time: `UAT: enabled`, `UAT: absent (not needed)` or `UAT: mismatch`. In Migrate mode, open the pull request, list the created, changed and unchanged workflows and the deployment logic you kept, and give the pull request URL.
