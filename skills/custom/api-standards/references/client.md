@@ -1,0 +1,31 @@
+# API client (Kubb)
+
+Your own web and mobile apps call the API through a client that Kubb generates from the OpenAPI spec. Do not use Hono `hc`. The spec is the single contract for every consumer.
+
+Check current Kubb docs (kubb.dev) before you write `kubb.config.ts`. Plugin options change between majors.
+
+## Plugins
+
+- `@kubb/adapter-oas` (or `plugin-oas`, depending on the Kubb major): reads the spec.
+- `@kubb/plugin-ts`: types.
+- `@kubb/plugin-fetch`: the HTTP client. Native `fetch`, so it works in the browser, Node and React Native.
+- `@kubb/plugin-react-query`: TanStack Query hooks (`useListOrders`, `useCreateOrder`).
+
+Do not add `@kubb/plugin-zod` for your own API:
+
+- Forms use the shared source Zod schemas (the `tech-stack` rule: one schema shared by client and server).
+- The server validates its own responses, and `oasdiff` blocks breaking changes, so the client does not validate them again.
+
+Use `plugin-zod` (with the client `validator` option) only when you generate a client for a third-party API whose spec you do not control.
+
+## Layout and lifecycle
+
+- Generated code lives in `packages/api-client`.
+- A build script exports the spec to a file (for example `packages/api-client/openapi.json`) by importing the Hono app. Do not fetch it from a running server.
+- A Turbo `generate` task runs the export, then `kubb generate`.
+- Commit the generated output, so PR diffs show contract changes.
+
+## CI
+
+1. Run `generate`, then fail if `git diff --exit-code packages/api-client` shows a change. The committed client must match the code.
+2. Run `oasdiff breaking <spec on main> <spec on branch> --fail-on ERR`. Fail on breaking changes inside `/v1`.

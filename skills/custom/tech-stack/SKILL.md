@@ -19,7 +19,8 @@ Look up current docs with `find-docs` before you write setup code for any item b
 | Lint / format | Biome | |
 | Web framework | TanStack Start (TanStack Router, Vite) | |
 | Server state | TanStack Query (router integration) | |
-| API | Hono | |
+| API | Hono + `@hono/zod-openapi` | `api-standards` |
+| API client | Kubb (generated from OpenAPI) | `api-standards` |
 | Database | Postgres | |
 | ORM / migrations | Drizzle (`drizzle-kit`) | |
 | Auth | Better Auth (Drizzle adapter) | |
