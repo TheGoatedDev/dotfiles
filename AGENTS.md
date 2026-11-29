@@ -73,7 +73,7 @@ Skills are not stowed as trees: install rebuilds `~/.claude/skills/*` → `~/.ag
 Rough order (full install):
 
 1. Ensure Homebrew; `brew bundle --file=Brewfile --no-upgrade`
-2. Ensure `stow`; clone/update zsh plugins under `~/.zsh/plugins`, FreeCAD addons (`FREECAD_ADDON_REPOS`) into FreeCAD's `Mod` dir; Onshape keymap `freecad/onshape.py` via `freecadcmd` (skipped while FreeCAD runs)
+2. Ensure `stow`; clone/update zsh plugins under `~/.zsh/plugins`, FreeCAD addons (`FREECAD_ADDON_REPOS`) into FreeCAD's `Mod` dir; Onshape keymap `freecad/onshape.py` via `freecadcmd` (skipped while FreeCAD runs); agent-browser Chrome for Testing refresh + prune old copies
 3. Stow each package in `manifest.yaml`
 4. Warn/check secrets file
 5. Register Claude plugins (incl. their MCP servers); deny rules; RTK Claude hook (`rtk init -g --hook-only`)
@@ -85,7 +85,7 @@ Rough order (full install):
 
 - **Shell:** zsh; plugins via git clones (not full Oh My Zsh).
 - **Agent:** Claude Code only. Skills in `~/.agents/skills`, explore via built-in `Explore`. No OpenCode, no Codex.
-- **Claude plugins:** `CLAUDE_PLUGINS` in `install` (marketplace git URL pinned with `#tag`). caveman always-on via `caveman@caveman`, ponytail always-on via `ponytail@ponytail`; `impeccable@impeccable`; `posthog` from `claude-plugins-official` (SHA-pinned upstream, brings its MCP server); `rea@rea` from `main` (tags lack `.claude-plugin/`; marketplace.json pins the npm version) gives the skill; `install` adds the `rea` MCP pinned to the same npm version (Hopper auto-found in `~/Applications`). Prefer a plugin over a skills.sh package when it ships only what you want. The `caveman` skill comes from the plugin, not `skills.packages`. Unwanted plugin parts (cavecrew) are hidden via `CLAUDE_DENY` → `permissions.deny` merged into `~/.claude/settings.json`; same merge sets empty `attribution` (no Claude co-author/PR footer).
+- **Claude plugins:** `CLAUDE_PLUGINS` in `install` (marketplace git URL pinned with `#tag`). caveman always-on via `caveman@caveman`, ponytail always-on via `ponytail@ponytail`; `impeccable@impeccable`; `agent-browser@agent-browser` pinned to the tag of brew's `agent-browser` (skill only; `install` also refreshes its Chrome for Testing and prunes old copies); `posthog` from `claude-plugins-official` (SHA-pinned upstream, brings its MCP server); `rea@rea` from `main` (tags lack `.claude-plugin/`; marketplace.json pins the npm version) gives the skill; `install` adds the `rea` MCP pinned to the same npm version (Hopper auto-found in `~/Applications`). Prefer a plugin over a skills.sh package when it ships only what you want. The `caveman` skill comes from the plugin, not `skills.packages`. Unwanted plugin parts (cavecrew) are hidden via `CLAUDE_DENY` → `permissions.deny` merged into `~/.claude/settings.json`; same merge sets empty `attribution` (no Claude co-author/PR footer).
 - **Docs lookup:** `find-docs` skill (`ctx7` CLI); Context7 is not an MCP server here.
 - **Web:** built-in `websearch` for search, built-in `webfetch` for URLs.
 

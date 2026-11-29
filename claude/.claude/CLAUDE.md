@@ -43,6 +43,7 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 
 ## Reverse engineering / automation
 
+- `agent-browser:agent-browser` — drive a real browser via the `agent-browser` CLI (snapshot refs, screenshots, dogfood/QA); live dashboard `agent-browser dashboard start` → localhost:4848 (Claude plugin `agent-browser@agent-browser`)
 - `rea:reverse-engineer-anything` — binaries, packages, Electron, firmware, browser targets (Claude plugin `rea@rea` + `rea` MCP from install)
 - `agent-desktop` — drive native desktop apps via the `agent-desktop` CLI (snapshot, click, type)
 

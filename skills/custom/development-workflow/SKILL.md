@@ -16,7 +16,7 @@ Six phases, in order. Do not start a phase before the one before it is complete.
 | 5. Dogfood | The change used in a real browser, with screenshots |
 | 6. Report | What was built, what was checked, what was not |
 
-Related skills: `tech-stack` for library choices, `api-standards` for endpoints, `o11y-standards` for wide-event fields, `pipeline-standards` for CI. Issues: see "Issues" at the end.
+Related skills: `tech-stack` for library choices, `api-standards` for endpoints, `o11y-standards` for wide-event fields, `pipeline-standards` for CI, `agent-browser` for the dogfood run. Issues: see "Issues" at the end.
 
 ## When it applies
 
@@ -102,7 +102,8 @@ Rules:
 Use the change as a user would. This step finds what the tests do not: wrong layout, confusing flow, missing states.
 
 - Start the app locally, the way the project documents.
-- Drive a real browser with the browser tool that the harness provides. When there is none, use Playwright.
+- Drive the browser with agent-browser: load the `agent-browser` skill and run `agent-browser skills get dogfood`. Use the harness's own browser tools only when the user asks to watch in the harness panel.
+- Run `agent-browser dashboard start` first and give the user `http://localhost:4848` to watch live. Run `agent-browser dashboard stop` after the report, unless the user asks to keep it.
 - Follow the dogfood script. Do every acceptance criterion, and one unhappy path for each feature: bad input, an empty state, or a failed request.
 - Watch the browser console and the network for errors during the run.
 - Take a screenshot of each new or changed screen and state:

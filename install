@@ -281,6 +281,17 @@ apply_freecad_prefs() {
   "$cmd" "$REPO/freecad/onshape.py" >/dev/null || warn "FreeCAD prefs failed"
 }
 
+# agent-browser drives untrusted pages: keep its Chrome for Testing current, drop old copies.
+update_agent_browser_chrome() {
+  command -v agent-browser >/dev/null 2>&1 || return 0
+  log "agent-browser Chrome"
+  agent-browser install >/dev/null || { warn "agent-browser install failed"; return 0; }
+  local -a old=("$HOME_DIR"/.agent-browser/browsers/chrome-*(N/n))
+  if (( ${#old} > 1 )); then
+    rm -rf -- "${old[@][1,-2]}"
+  fi
+}
+
 check_secrets() {
   if [[ -f "$SECRETS_PATH" ]]; then
     log "secrets ok ($SECRETS_PATH)"
@@ -412,6 +423,8 @@ CLAUDE_PLUGINS=(
   # rea: tags lack .claude-plugin/ and #ref can't be a SHA; main's marketplace.json pins npm rea-agents
   rea 'https://github.com/morluto/rea.git' rea
   claude-plugins-official anthropics/claude-plugins-official posthog
+  # bump the tag with brew's agent-browser version (skill is a stub that loads `agent-browser skills get`)
+  agent-browser 'https://github.com/vercel-labs/agent-browser.git#v0.45.0' agent-browser
 )
 
 # Plugin parts to hide (Claude can't disable single plugin components).
@@ -514,6 +527,7 @@ if (( ! SKILLS_ONLY )); then
   clone_zsh_plugins
   clone_freecad_addons
   apply_freecad_prefs
+  update_agent_browser_chrome
   for pkg in "${STOW_PACKAGES[@]}"; do
     stow_package "$pkg"
   done
