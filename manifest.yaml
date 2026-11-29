@@ -5,7 +5,6 @@ stow:
   - zsh
   - git
   - ghostty
-  - tmux
   - claude
   - launchd
 
@@ -14,13 +13,6 @@ zsh_plugins:
   repos:
     - https://github.com/zsh-users/zsh-autosuggestions
     - https://github.com/zsh-users/zsh-syntax-highlighting
-
-tmux_plugins:
-  dir: ~/.config/tmux/plugins
-  repos:
-    - https://github.com/tmux-plugins/tpm
-    - https://github.com/tmux-plugins/tmux-sensible
-    - https://github.com/catppuccin/tmux
 
 skills:
   agent: claude-code

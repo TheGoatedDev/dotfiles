@@ -24,7 +24,7 @@ this repo  →  ./install  →  $HOME (stow links, brew, skills)
 | `install` | Idempotent apply (zsh). Main entrypoint. |
 | `manifest.yaml` | Stow packages + [skills.sh](https://skills.sh) package list (`skills.packages`). |
 | `Brewfile` | Canonical Homebrew formulae/casks/vscode extensions to **ensure**. Does not uninstall extras on the machine. |
-| `zsh/`, `git/`, `ghostty/`, `tmux/`, `claude/`, `launchd/` | Stow packages → `$HOME` (mirror home-relative paths). |
+| `zsh/`, `git/`, `ghostty/`, `claude/`, `launchd/` | Stow packages → `$HOME` (mirror home-relative paths). |
 | `freecad/onshape.py` | Onshape mouse (TinkerCAD nav) + keys, written to FreeCAD `user.cfg` by install (not stowed; FreeCAD rewrites it). |
 | `skills/custom/` | First-party skills; install symlinks into `~/.agents/skills/`. |
 | `env.example` | Template → `~/.config/secrets/env` (chmod 600). |
@@ -38,7 +38,6 @@ this repo  →  ./install  →  $HOME (stow links, brew, skills)
 | `zsh` | `~/.zshenv`, `~/.zshrc` |
 | `git` | `~/.gitconfig`, `~/.config/git/ignore` |
 | `ghostty` | `~/.config/ghostty/config` |
-| `tmux` | `~/.config/tmux/tmux.conf`. TPM plugins cloned by install into `~/.config/tmux/plugins/` (not stowed). |
 | `claude` | `~/.claude/CLAUDE.md` (skill index + policy). `settings.json` is **not** stowed (Claude writes to it). |
 | `launchd` | `~/Library/LaunchAgents/com.tom.proton-pass-ssh-agent.plist` (Proton Pass SSH agent, all vaults → `~/.ssh/proton-pass-agent.sock`). Install bootstraps unloaded agents. Needs `pass-cli login`. |
 
@@ -49,7 +48,6 @@ Skills are not stowed as trees: install rebuilds `~/.claude/skills/*` → `~/.ag
 | Goal | Do |
 |------|----|
 | Shell / PATH / aliases | Edit `zsh/.zshenv` or `zsh/.zshrc`, then `./install` or `stow -R zsh`. |
-| tmux conf | Edit `tmux/.config/tmux/tmux.conf`, then `./install` or `stow -R tmux`. |
 | Machine-only env (kube, SSH agent sock) | `~/.zshenv.local` (from example). Not in repo. |
 | Git identity | `~/.gitconfig.local`. Tracked `.gitconfig` is scrubbed + `include`s local. |
 | Skill index / policy | Edit `claude/.claude/CLAUDE.md` (stowed → `$HOME/.claude/CLAUDE.md`). Skills list only — see below. |
@@ -76,7 +74,7 @@ Skills are not stowed as trees: install rebuilds `~/.claude/skills/*` → `~/.ag
 Rough order (full install):
 
 1. Ensure Homebrew; `brew bundle --file=Brewfile --no-upgrade`
-2. Ensure `stow`; clone/update zsh plugins under `~/.zsh/plugins`, tmux plugins under `~/.config/tmux/plugins`, FreeCAD addons (`FREECAD_ADDON_REPOS`) into FreeCAD's `Mod` dir; Onshape keymap `freecad/onshape.py` via `freecadcmd` (skipped while FreeCAD runs)
+2. Ensure `stow`; clone/update zsh plugins under `~/.zsh/plugins`, FreeCAD addons (`FREECAD_ADDON_REPOS`) into FreeCAD's `Mod` dir; Onshape keymap `freecad/onshape.py` via `freecadcmd` (skipped while FreeCAD runs)
 3. Stow each package in `manifest.yaml`
 4. Warn/check secrets file
 5. Register Claude plugins (incl. their MCP servers); deny rules; RTK Claude hook (`rtk init -g --hook-only`)

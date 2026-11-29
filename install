@@ -48,17 +48,11 @@ expand_path() {
   print -r -- "${p:A}"
 }
 
-STOW_PACKAGES=(zsh git ghostty tmux claude launchd)
+STOW_PACKAGES=(zsh git ghostty claude launchd)
 ZSH_PLUGINS_DIR="$(expand_path ~/.zsh/plugins)"
 ZSH_PLUGIN_REPOS=(
   https://github.com/zsh-users/zsh-autosuggestions
   https://github.com/zsh-users/zsh-syntax-highlighting
-)
-TMUX_PLUGINS_DIR="$(expand_path ~/.config/tmux/plugins)"
-TMUX_PLUGIN_REPOS=(
-  https://github.com/tmux-plugins/tpm
-  https://github.com/tmux-plugins/tmux-sensible
-  https://github.com/catppuccin/tmux
 )
 FREECAD_MOD_DIR="$(expand_path "~/Library/Application Support/FreeCAD/v1-1/Mod")"
 # FreeCAD addons, cloned instead of via Addon Manager so they are tracked here.
@@ -269,10 +263,6 @@ clone_git_repos() {
 
 clone_zsh_plugins() {
   clone_git_repos "$ZSH_PLUGINS_DIR" "${ZSH_PLUGIN_REPOS[@]}"
-}
-
-clone_tmux_plugins() {
-  clone_git_repos "$TMUX_PLUGINS_DIR" "${TMUX_PLUGIN_REPOS[@]}"
 }
 
 clone_freecad_addons() {
@@ -522,7 +512,6 @@ if (( ! SKILLS_ONLY )); then
   brew_bundle
   ensure_stow
   clone_zsh_plugins
-  clone_tmux_plugins
   clone_freecad_addons
   apply_freecad_prefs
   for pkg in "${STOW_PACKAGES[@]}"; do
