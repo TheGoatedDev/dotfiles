@@ -48,7 +48,7 @@ expand_path() {
   print -r -- "${p:A}"
 }
 
-STOW_PACKAGES=(zsh git ghostty claude launchd)
+STOW_PACKAGES=(zsh git claude launchd)
 ZSH_PLUGINS_DIR="$(expand_path ~/.zsh/plugins)"
 ZSH_PLUGIN_REPOS=(
   https://github.com/zsh-users/zsh-autosuggestions

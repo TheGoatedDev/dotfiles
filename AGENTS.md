@@ -24,7 +24,7 @@ this repo  →  ./install  →  $HOME (stow links, brew, skills)
 | `install` | Idempotent apply (zsh). Main entrypoint. |
 | `manifest.yaml` | Stow packages + [skills.sh](https://skills.sh) package list (`skills.packages`). |
 | `Brewfile` | Canonical Homebrew formulae/casks/vscode extensions to **ensure**. Does not uninstall extras on the machine. |
-| `zsh/`, `git/`, `ghostty/`, `claude/`, `launchd/` | Stow packages → `$HOME` (mirror home-relative paths). |
+| `zsh/`, `git/`, `claude/`, `launchd/` | Stow packages → `$HOME` (mirror home-relative paths). |
 | `freecad/onshape.py` | Onshape mouse (TinkerCAD nav) + keys, written to FreeCAD `user.cfg` by install (not stowed; FreeCAD rewrites it). |
 | `skills/custom/` | First-party skills; install symlinks into `~/.agents/skills/`. |
 | `env.example` | Template → `~/.config/secrets/env` (chmod 600). |
@@ -37,7 +37,6 @@ this repo  →  ./install  →  $HOME (stow links, brew, skills)
 |---------|---------------------|
 | `zsh` | `~/.zshenv`, `~/.zshrc` |
 | `git` | `~/.gitconfig`, `~/.config/git/ignore` |
-| `ghostty` | `~/.config/ghostty/config` |
 | `claude` | `~/.claude/CLAUDE.md` (skill index + policy). `settings.json` is **not** stowed (Claude writes to it). |
 | `launchd` | `~/Library/LaunchAgents/com.tom.proton-pass-ssh-agent.plist` (Proton Pass SSH agent, all vaults → `~/.ssh/proton-pass-agent.sock`). Install bootstraps unloaded agents. Needs `pass-cli login`. |
 
