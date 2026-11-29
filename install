@@ -66,7 +66,6 @@ FREECAD_ADDON_REPOS=(
   https://github.com/shaise/FreeCAD_FastenersWB
   https://github.com/APEbbers/FreeCAD-Ribbon
   https://github.com/obelisk79/OpenTheme
-  https://github.com/CREATeNG/freecad-mcp-bridge#release
 )
 MANIFEST="$REPO/manifest.yaml"
 CUSTOM_SKILLS_DIR="$REPO/skills/custom"
@@ -481,11 +480,6 @@ claude_setup() {
   if ! claude mcp get rea >/dev/null 2>&1; then
     log "claude mcp add rea"
     claude mcp add -s user rea -- npx -y rea-agents@6.8.0 mcp >/dev/null || warn "claude mcp add failed: rea"
-  fi
-  # FreeCAD MCP Bridge addon: loopback only, listens only while toggled on in FreeCAD.
-  if ! claude mcp get freecad >/dev/null 2>&1; then
-    log "claude mcp add freecad"
-    claude mcp add -s user -t http freecad http://127.0.0.1:39280/mcp >/dev/null || warn "claude mcp add failed: freecad"
   fi
   claude_deny_rules
   # RTK hook in ~/.claude/settings.json
