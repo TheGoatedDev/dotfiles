@@ -1,6 +1,6 @@
 ---
 name: tech-stack
-description: Use when starting a new project, scaffolding an app, choosing a library or framework, or adding a dependency. Defines the user's default TypeScript stack (TanStack Start, Hono, Postgres + Drizzle, Better Auth, Zod, shadcn/ui, Expo, OpenTelemetry). Also when the user says "my stack", "usual stack" or "set up a new app".
+description: Use when starting a new project, scaffolding an app, choosing a library or framework, or adding a dependency. Defines the user's default TypeScript stack (TanStack Router SPA, Hono, Postgres + Drizzle, Better Auth, Zod, shadcn/ui, Expo, OpenTelemetry). Also when the user says "my stack", "usual stack" or "set up a new app".
 ---
 
 # Tech stack
@@ -17,7 +17,7 @@ Look up current docs with `find-docs` before you write setup code for any item b
 | Runtime / package manager | Node + pnpm (workspaces, catalogs) | `pnpm` |
 | Monorepo | Turborepo, only when there are several packages | `turborepo` |
 | Lint / format | Biome | |
-| Web framework | TanStack Start (TanStack Router, Vite) | |
+| Web framework | TanStack Router (file-based routes) + Vite, client-only SPA. TanStack Start only when a page needs SSR or SEO, and ask first | |
 | Server state | TanStack Query (router integration) | |
 | API | Hono + `@hono/zod-openapi` | `api-standards` |
 | API client | Kubb (generated from OpenAPI) | `api-standards` |
@@ -75,7 +75,8 @@ OpenTelemetry for traces, metrics and logs on the server. What to record, and ho
 ## Rules
 
 - IDs: Drizzle `text('id').primaryKey().$defaultFn(() => createId())`. Set Better Auth `advanced.database.generateId: () => createId()` so auth tables match. Postgres cannot generate CUID2, so raw SQL inserts must pass an ID.
-- One Zod schema per form, shared by the client form and the server function. The server always validates again.
+- One Zod schema per form, shared by the client form and the Hono route. The API always validates again.
+- The SPA has no server code. Data, auth (Better Auth handler) and file uploads go through the Hono API.
 - Do not add an alternative to a listed choice (for example Prisma, ESLint, Prettier, NextAuth, Express, Formik) unless the user asks.
 - Need something not listed? Prefer the standard library or a dependency the project already has. Ask before you add a new framework-level dependency.
 
