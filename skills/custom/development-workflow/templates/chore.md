@@ -15,8 +15,7 @@ What changes. No user-visible behavior change.
 
 * 
 
-+++ Agent notes
+## Agent notes
 
 Files, commands.
 
-+++

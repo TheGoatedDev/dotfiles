@@ -48,8 +48,7 @@ None.
 - [ ] Docs updated if behavior changed
 - [ ] Demoed end-to-end
 
-+++ Agent notes
+## Agent notes
 
 Repro logs, stack traces, suspected files.
 
-+++

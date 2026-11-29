@@ -51,7 +51,7 @@ Burn rate = observed bad share ÷ (1 − target). At a 99.5% target, a burn rate
 ## Severities
 
 - **Page:** act now. Where pages go is a per-project choice.
-- **Ticket:** act this week. File it in Linear (`linear-workflow` skill).
+- **Ticket:** act this week. File it in the project's tracker (`development-workflow` skill).
 
 There are no other severities.
 

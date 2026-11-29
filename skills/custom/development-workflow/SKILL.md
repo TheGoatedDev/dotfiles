@@ -1,6 +1,6 @@
 ---
 name: development-workflow
-description: Use when building a feature, an improvement or a non-trivial bug fix, which is any change that needs a design decision or changes behaviour in more than one place. Defines the user's build process (grill, an approved plan file, a slice-by-slice build with tests, a full automated test round, a dogfood run in a real browser with screenshots, a final report). Skip it for a small change, or when the user says "quick" or "just do it". Also when the user says "build this", "implement this", "dev workflow" or "dogfood".
+description: Use when building a feature, an improvement or a non-trivial bug fix, which is any change that needs a design decision or changes behaviour in more than one place. Defines the user's build process (grill, an approved plan file, a slice-by-slice build with tests, a full automated test round, a dogfood run in a real browser with screenshots, a final report). Also use when creating, expanding, labelling or updating issues in any tracker (GitHub Issues, Linear, or other): issue templates, type labels, statuses. Skip the build process for a small change, or when the user says "quick" or "just do it". Also when the user says "build this", "implement this", "dev workflow", "dogfood", "make a ticket", "file a bug" or "write a story".
 ---
 
 # Development workflow
@@ -16,7 +16,7 @@ Six phases, in order. Do not start a phase before the one before it is complete.
 | 5. Dogfood | The change used in a real browser, with screenshots |
 | 6. Report | What was built, what was checked, what was not |
 
-Related skills: `tech-stack` for library choices, `api-standards` for endpoints, `o11y-standards` for wide-event fields, `linear-workflow` for tickets, `pipeline-standards` for CI.
+Related skills: `tech-stack` for library choices, `api-standards` for endpoints, `o11y-standards` for wide-event fields, `pipeline-standards` for CI. Issues: see "Issues" at the end.
 
 ## When it applies
 
@@ -31,19 +31,19 @@ The user's policies stay in force in every case: a confirmed bug gets a failing 
 - Load `grilling` and interview the user in rounds.
 - Also load `domain-modeling` (the two together are `grill-with-docs`) when the repository has a `CONTEXT.md` or ADRs, or when the change adds a domain term or an architecture decision.
 - Look up facts yourself: the code, existing issues, the docs. Ask the user only for decisions.
-- When a Linear issue exists, read it first. Do not ask again about decisions it already records. Grill on the gaps and on how to build it.
+- When an issue exists, read it first, with its comments. Do not ask again about decisions it already records. Grill on the gaps and on how to build it.
 - A bug needs a short grill: how to reproduce it, and what the correct behaviour is.
 
 ## 2. Plan
 
 Write the plan to `.plans/<YYYY-MM-DD>-<slug>.md` in the repository root. The plan is a working file and is never committed. `.plans/` is in the user's global Git ignore file. Run `git check-ignore .plans/` first. When it is not ignored, write the plan to the session scratch directory instead.
 
-Linear holds what and why. The plan holds how. An agent in a different checkout cannot see the file, so put the plan text in its brief.
+The issue holds what and why. The plan holds how. An agent in a different checkout cannot see the file, so put the plan text in its brief.
 
 ```markdown
 # <title>
 
-Issue: <Linear ID or "none">
+Issue: <issue ID or "none">
 
 ## Goal
 ## Non-goals
@@ -125,6 +125,74 @@ Report to the user:
 - Differences from the approved plan.
 - What was not done or not checked.
 
-Then delete the plan file. Lasting decisions are already in ADRs or in the Linear issue.
+Then delete the plan file. Lasting decisions are already in ADRs or in the issue.
 
 Attach the screenshots to the pull request when one is opened. Do not push or open a pull request unless the user asks.
+
+## Issues
+
+Tracker-neutral. Use the tracker the project already uses: GitHub Issues for a repository with no other tracker, or whatever tracker tool the harness provides. Ask when it is unclear.
+
+### Before creating
+
+1. Search the tracker first. Do not create duplicates. If one exists, update it, or close the new one as a duplicate.
+2. Grill (phase 1 rules).
+   - Feature, Bug, Improvement: up to 3 rounds. Continue past 3 only if the user says "keep going".
+   - Chore, Spike: 1 round.
+   - Skip when the user says "quick ticket" or "no grill".
+   - Anything still unresolved goes in Open questions.
+3. Check the slice. Propose a split if needed.
+4. Show the full draft, or the split plan, to the user. Create nothing until they confirm.
+5. Create it with the template for its type.
+
+Every decision from the grill goes in the Decisions section with its reason and rejected options. Do not post the Q&A transcript as a comment.
+
+### Templates
+
+Source of truth: `templates/*.md` next to this file. Any copies in a tracker follow these files.
+
+| Type | File |
+|------|------|
+| Feature | `templates/user-story.md` |
+| Bug | `templates/bug.md` |
+| Improvement | `templates/improvement.md` |
+| Chore | `templates/chore.md` |
+| Spike | `templates/spike.md` |
+
+- Fill every section. Keep section order and headings.
+- Write "None." in Open questions rather than deleting it. Drop another section only when it is truly empty.
+- Agent notes go last. Make them collapsible when the tracker supports it: `<details><summary>Agent notes</summary>` on GitHub, a `+++ Agent notes` block on Linear.
+
+### Slices
+
+- Every Feature, Improvement and Bug is a vertical slice, demoable and shippable alone. Never write layer-only issues ("add DB column", "build endpoint").
+- Chores and Spikes are exempt. When one unblocks a slice, link it as blocking. Pure maintenance needs no link.
+- Propose a split when there are more than about 6 acceptance criteria, or when parts could ship on their own. Never split without the user's OK.
+- Split shape: a parent issue keeps the story, Context and shared Decisions. Each slice is a sub-issue with its own template body. When the tracker has no sub-issues, use a task list of linked issues in the parent.
+
+### Expanding an existing issue
+
+Read it with its comments, grill on the gaps against its type's template, show the draft, then update it. Keep facts already in the body.
+
+### Labels and fields
+
+- Exactly one type label: Feature, Bug, Improvement, Chore or Spike. Add `Security` when the issue touches security, privacy or PII.
+- Never create new labels. If one seems missing, ask the user.
+- Priority: leave empty unless the user states one. It is set at triage.
+- Estimate: never set or suggest one.
+- Blocked: use the tracker's blocking relation, or a "Blocked by #N" line when it has none. Not a label.
+
+### Statuses
+
+Backlog, Todo, In Progress, In Review, Ready for Release, Done. Off-path: Canceled, Duplicate. Map these to the tracker's own states (on GitHub: open, a linked PR, closed as completed or not planned).
+
+- New issues go to Backlog unless the user says otherwise.
+- Move to In Progress when work starts, In Review when a PR is open.
+
+### Writing issues
+
+- Title: short and descriptive, not "As a user, I want…". The story sentence goes in the body.
+- Body: short sentences for a human reader. Same term for the same thing throughout.
+- Acceptance criteria: plain checklist, not Given/When/Then.
+- Plans, file lists, commands and logs go in Agent notes.
+- Bugs: quote the exact error. The fix starts with a failing test that reproduces the bug.

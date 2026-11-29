@@ -22,8 +22,7 @@ Doc, recommendation, or prototype. Where it lands.
 
 * 
 
-+++ Agent notes
+## Agent notes
 
 Sources, commands, findings log.
 
-+++

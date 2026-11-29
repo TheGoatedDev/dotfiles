@@ -43,7 +43,7 @@ Look up current docs with `find-docs` before you write setup code for any item b
 | AI / LLM | Vercel AI SDK |
 | i18n | Paraglide JS (inlang), shared `packages/i18n` |
 | Product analytics / flags / client errors | PostHog (`posthog:*` skills) |
-| Issues | Linear (`linear-workflow` skill) |
+| Issues | Project's tracker, GitHub Issues by default (`development-workflow` skill) |
 
 ## Telemetry
 
