@@ -30,7 +30,7 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 - `pipeline-standards` — GitHub Actions pipeline: PR checks, label-gated review envs, Release Please, prod deploy by tag, optional UAT
 - `pnpm` — pnpm workspaces, catalogs, filters, CLI usage
 - `turborepo` — Turborepo tasks, caching, monorepo config
-- `shadcn` — add, search, compose shadcn/ui components and registries
+- `shadcn` — add, search, compose shadcn/ui components and registries (+ `shadcn` MCP, user scope)
 
 ## Design
 

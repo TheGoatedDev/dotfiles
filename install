@@ -483,6 +483,11 @@ claude_setup() {
     log "claude mcp add rea"
     claude mcp add -s user rea -- npx -y rea-agents@6.8.0 mcp >/dev/null || warn "claude mcp add failed: rea"
   fi
+  # shadcn MCP (registry browse/search/install); upstream docs use @latest, pinned here like rea.
+  if ! claude mcp get shadcn >/dev/null 2>&1; then
+    log "claude mcp add shadcn"
+    claude mcp add -s user shadcn -- npx -y shadcn@4.23.1 mcp >/dev/null || warn "claude mcp add failed: shadcn"
+  fi
   claude_deny_rules
   # RTK hook in ~/.claude/settings.json
   if command -v rtk >/dev/null 2>&1 && ! grep -q '^\[ok\] Hook' <<<"$(rtk init --show 2>/dev/null || true)"; then
