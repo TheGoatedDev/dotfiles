@@ -6,7 +6,8 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 ## Process
 
 - `caveman` — terse compressed communication (Claude plugin `caveman@caveman`, always-on; `/caveman lite|full|ultra`, `stop caveman`)
-- `grilling` — stress-test a plan/decision/idea (mattpocock grill triggers)
+- `grilling` — stress-test a plan/decision/idea (mattpocock grill triggers); always load `decision-diagrams` with it
+- `decision-diagrams` — rendered HTML diagram per option for each non-trivial grill question (ASCII fallback)
 - `grill-with-docs` — design interview while writing ADRs/glossary
 - `domain-modeling` — sharpen domain model; CONTEXT.md + ADRs
 - `development-workflow` — build process for features/non-trivial bugs: grill → approved plan file → slices with tests → full test round → browser dogfood with screenshots; also tracker-neutral issues (templates, type labels, statuses)

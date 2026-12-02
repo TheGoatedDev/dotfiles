@@ -28,7 +28,7 @@ The user's policies stay in force in every case: a confirmed bug gets a failing 
 
 ## 1. Grill
 
-- Load `grilling` and interview the user in rounds.
+- Load `grilling` and `decision-diagrams`, and interview the user in rounds.
 - Also load `domain-modeling` (the two together are `grill-with-docs`) when the repository has a `CONTEXT.md` or ADRs, or when the change adds a domain term or an architecture decision.
 - Look up facts yourself: the code, existing issues, the docs. Ask the user only for decisions.
 - When an issue exists, read it first, with its comments. Do not ask again about decisions it already records. Grill on the gaps and on how to build it.
