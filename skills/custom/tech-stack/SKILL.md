@@ -26,6 +26,7 @@ Look up current docs with `find-docs` before you write setup code for any item b
 | Auth | Better Auth (Drizzle adapter) | |
 | Validation | Zod 4 | |
 | Env vars | `@t3-oss/env-core` (Zod, client/server split) | |
+| Backend structure / DI | Modules + ports, awilix (scoped per request/job) | `architecture-standards` |
 
 ## App
 

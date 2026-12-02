@@ -27,6 +27,7 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 
 - `tech-stack` — default TS stack for new apps/deps (TanStack Router SPA, Hono, Postgres+Drizzle, Better Auth, Expo, OTel)
 - `api-standards` — API conventions: REST/WebSocket/SSE/webhooks, OpenAPI via `@hono/zod-openapi`, problem+json, Kubb client
+- `architecture-standards` — backend architecture: modules per bounded context, ports at I/O, CQRS-lite, awilix scopes, event bus → outbox; tiered per module
 - `o11y-standards` — observability via wide events: one OTel root span per unit of work, field registry, privacy allowlist, SLOs + burn-rate alerts
 - `pipeline-standards` — GitHub Actions pipeline: PR checks, label-gated review envs, Release Please, prod deploy by tag, optional UAT
 - `pnpm` — pnpm workspaces, catalogs, filters, CLI usage
