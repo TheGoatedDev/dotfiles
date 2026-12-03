@@ -30,8 +30,6 @@ skills:
       - find-skills
     antfu/skills:
       - pnpm
-    paulrberg/agent-skills:
-      - effect-ts
     vercel/turborepo:
       - turborepo
     shadcn-ui/ui:
