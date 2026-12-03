@@ -81,6 +81,7 @@ OpenTelemetry for traces, metrics and logs on the server. What to record, and ho
 - The SPA has no server code. Data, auth (Better Auth handler) and file uploads go through the Hono API.
 - Do not add an alternative to a listed choice (for example Prisma, ESLint, Prettier, NextAuth, Express, Formik, inversify, tsyringe, Effect) unless the user asks.
 - Need something not listed? Prefer the standard library or a dependency the project already has. Ask before you add a new framework-level dependency.
+- Import alias: `@/*` in every app and package `tsconfig.json`, mapped to `./src/*`, or to `./*` when the package has no `src/`. Use it instead of `../` chains. Each package's `@/` points at its own root; import other workspace packages by package name, never through an alias. The bundler or runtime must resolve the alias too (Vite, Expo, Vitest, the Node build); check with `find-docs`.
 
 ## Per project (ask the user)
 
