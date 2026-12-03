@@ -27,6 +27,7 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 
 - `tech-stack` — default TS stack for new apps/deps (TanStack Router SPA, Effect 4 HttpApi+Schema, Postgres+Drizzle, Better Auth, Expo, OTel)
 - `api-standards` — API conventions: REST/WebSocket/SSE/webhooks, Effect HttpApi contracts + OpenAPI, problem+json, HttpApiClient
+- `architecture-standards` — backend architecture on Effect 4 as a menu (prefer/consider): modules + layers, `packages/contracts`, ports as services, Layers DI, typed errors, dependency-cruiser
 - `o11y-standards` — observability via wide events: one OTel root span per unit of work, field registry, privacy allowlist, SLOs + burn-rate alerts
 - `pipeline-standards` — GitHub Actions pipeline: PR checks, label-gated review envs, Release Please, prod deploy by tag, optional UAT
 - `effect-ts` — Effect 4 work: services/Layers, typed errors, Schema, Config, `@effect/vitest`, `effect/sql`; verifies APIs against installed source
