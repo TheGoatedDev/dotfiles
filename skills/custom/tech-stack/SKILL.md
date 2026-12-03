@@ -26,6 +26,8 @@ Look up current docs with `find-docs` before you write setup code for any item b
 | Auth | Better Auth (Drizzle adapter) | |
 | Validation | Zod 4 | |
 | Env vars | `@t3-oss/env-core` (Zod, client/server split) | |
+| DI | awilix (`PROXY`, `strict`, factory functions, scope per request/job) | |
+| Expected errors | neverthrow (`Result`, `ResultAsync`, `safeTry`). Unexpected failures throw | |
 
 ## App
 
@@ -77,7 +79,7 @@ OpenTelemetry for traces, metrics and logs on the server. What to record, and ho
 - IDs: Drizzle `text('id').primaryKey().$defaultFn(() => createId())`. Set Better Auth `advanced.database.generateId: () => createId()` so auth tables match. Postgres cannot generate CUID2, so raw SQL inserts must pass an ID.
 - One Zod schema per form, shared by the client form and the Hono route. The API always validates again.
 - The SPA has no server code. Data, auth (Better Auth handler) and file uploads go through the Hono API.
-- Do not add an alternative to a listed choice (for example Prisma, ESLint, Prettier, NextAuth, Express, Formik) unless the user asks.
+- Do not add an alternative to a listed choice (for example Prisma, ESLint, Prettier, NextAuth, Express, Formik, inversify, tsyringe, Effect) unless the user asks.
 - Need something not listed? Prefer the standard library or a dependency the project already has. Ask before you add a new framework-level dependency.
 
 ## Per project (ask the user)
