@@ -25,10 +25,11 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 
 ## JS / tooling
 
-- `tech-stack` — default TS stack for new apps/deps (TanStack Router SPA, Hono, Postgres+Drizzle, Better Auth, Expo, OTel)
-- `api-standards` — API conventions: REST/WebSocket/SSE/webhooks, OpenAPI via `@hono/zod-openapi`, problem+json, Kubb client
+- `tech-stack` — default TS stack for new apps/deps (TanStack Router SPA, Effect 4 HttpApi+Schema, Postgres+Drizzle, Better Auth, Expo, OTel)
+- `api-standards` — API conventions: REST/WebSocket/SSE/webhooks, Effect HttpApi contracts + OpenAPI, problem+json, HttpApiClient
 - `o11y-standards` — observability via wide events: one OTel root span per unit of work, field registry, privacy allowlist, SLOs + burn-rate alerts
 - `pipeline-standards` — GitHub Actions pipeline: PR checks, label-gated review envs, Release Please, prod deploy by tag, optional UAT
+- `effect-ts` — Effect 4 work: services/Layers, typed errors, Schema, Config, `@effect/vitest`, `effect/sql`; verifies APIs against installed source
 - `pnpm` — pnpm workspaces, catalogs, filters, CLI usage
 - `turborepo` — Turborepo tasks, caching, monorepo config
 - `shadcn` — add, search, compose shadcn/ui components and registries (+ `shadcn` MCP, user scope)
