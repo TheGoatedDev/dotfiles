@@ -9,7 +9,7 @@ Defaults for new projects. In an existing project, follow the conventions it alr
 
 The model is wide events: for each unit of work, a service emits one event with every fact you could later want to filter or group by. Background: <https://boristane.com/blog/observability-wide-events-101/>.
 
-Stack choices (OpenTelemetry SDK, Effect tracing through `@effect/opentelemetry`, Effect `Logger`, OTLP, PostHog) come from the `tech-stack` skill. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details or semantic convention names.
+Stack choices (OpenTelemetry, `pino`, OTLP, PostHog) come from the `tech-stack` skill. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details or semantic convention names.
 
 Load a reference when the task needs it:
 
@@ -31,7 +31,7 @@ Load a reference when the task needs it:
 | WebSocket | One per connection, plus one per inbound message that does real work |
 | SSE | One per stream |
 
-- Code adds fields with `yield* event.set({...})` from `packages/telemetry`. The helper always writes to the root span, from any depth, because the unit of work provides the root span as a service. Do not use `Effect.annotateCurrentSpan` or `trace.getActiveSpan()` for event fields: the current span is often a child (`Effect.fn` makes one per call), and the field lands on the wrong span.
+- Code adds fields with `event.set({...})` from `packages/telemetry`. The helper always writes to the root span, from any depth. Do not call `trace.getActiveSpan().setAttributes()` for event fields: the active span is often a child, and the field lands on the wrong span.
 - Scope: server side. Browser and mobile telemetry stay in PostHog. The server event carries link fields (PostHog session and distinct ID, client version) so you can go from a session replay to the trace.
 
 ## What to put on it
@@ -42,9 +42,9 @@ A new route or job is not done until it sets its business fields through `event.
 
 ## Logs, metrics and child spans
 
-- **Logs:** use Effect's `Logger` only outside a unit of work: process startup, shutdown, configuration errors. Inside a unit of work, do not log. Add a field to the event instead.
+- **Logs:** use `pino` only outside a unit of work: process startup, shutdown, configuration errors. Inside a unit of work, do not log. Add a field to the event instead.
 - **Metrics:** no custom application metrics. Derive rates, latencies and counts from events. Metrics come only from the runtime and the infrastructure (process, HTTP server, DB pool). Add a custom metric only when the backend cannot aggregate events cheaply enough for an alert.
-- **Child spans:** keep the spans that Effect creates for DB queries (Effect SQL), outbound HTTP calls (`HttpClient`) and use cases (`Effect.fn`), and the ones auto-instrumentation creates for libraries outside Effect. They give the waterfall. The root event also carries rollups (`app.db.query_count`, `app.db.duration_ms`, `app.http_client.call_count`, `app.http_client.duration_ms`), so one query answers "which requests ran 50 queries".
+- **Child spans:** keep the spans that auto-instrumentation creates for DB queries and outbound HTTP calls. They give the waterfall. The root event also carries rollups (`app.db.query_count`, `app.db.duration_ms`, `app.http_client.call_count`, `app.http_client.duration_ms`), so one query answers "which requests ran 50 queries".
 - **Manual child spans:** only for a business step whose own duration matters.
 
 ## Naming
