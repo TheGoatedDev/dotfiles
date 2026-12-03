@@ -1,44 +1,46 @@
 # Layout and sketches
 
-The code below is a sketch of the shape. Check every import and signature against the installed Effect version before you write it (`node_modules/effect/AGENTS.md`, `ai-docs/`, `effect-ts` skill). The HTTP, SQL and OpenTelemetry modules are `@stability unstable`.
+The code below is a sketch of the shape. Check awilix, neverthrow, Drizzle and `@hono/zod-openapi` signatures with `find-docs` before you write it.
 
 ## Tree
 
 ```
 apps/
   api/src/
-    main.ts                        # merges Layers, Layer.launch
+    main.ts                        # root container, registers modules, Hono app, workers
     shared-kernel/
-      ids.ts                       # ID brands
-      errors.ts                    # base error
+      ids.ts                       # ID types
+      errors.ts                    # base error type
+      unit-of-work.ts              # UnitOfWork interface
+    infrastructure/
+      db.ts                        # pool, DbSession (unit of work adapter)
     modules/
       orders/                      # layered module
-        index.ts                   # public: OrdersLayer, use cases, query fns
+        index.ts                   # public: registerOrders, use case types, query fns
         domain/
-          order.ts                 # Schema.Class + rules
-          errors.ts                # Schema.TaggedError
+          order.ts                 # types + rules returning Result
+          errors.ts                # error union
         application/
-          ports.ts                 # Context.Service ports
-          place-order.ts           # Effect.fn use case
-          list-orders.ts           # query fn signature
+          ports.ts                 # port interfaces
+          place-order.ts           # use case factory
         infrastructure/
           schema.ts                # Drizzle tables
-          order-repository.ts      # port Layer
-          list-orders.query.ts     # query fn implementation
-          http.ts                  # HttpApiBuilder.group handlers
-          jobs.ts                  # pg-boss handlers
+          drizzle-order-repository.ts
+          list-orders.query.ts     # query fn
+          routes.ts                # app.openapi handlers
+          problems.ts              # toProblem map
+          register.ts              # awilix registrations
       tags/                        # tiny module, flat
         index.ts
-        tags.http.ts
+        tags.routes.ts
         tags.query.ts
-  web/                             # SPA, imports packages/contracts
+  web/                             # SPA: Kubb client + contracts schemas
 packages/
   contracts/src/
-    api.ts                         # HttpApi.make(...).add(groups)
     orders/
-      http.ts                      # HttpApiGroup + endpoints
-      dto.ts                       # request / response schemas
-      problems.ts                  # HttpApiError.Problem errors
+      routes.ts                    # createRoute definitions
+      schemas.ts                   # request / response Zod schemas
+      problems.ts                  # problem codes
       events.ts                    # event schemas
       jobs.ts                      # job payload schemas
 ```
@@ -46,173 +48,218 @@ packages/
 ## Contract
 
 ```ts
-// packages/contracts/src/orders/problems.ts
-export class OrderNotFoundProblem extends HttpApiError.Problem<OrderNotFoundProblem>()('OrderNotFoundProblem', {
-  type: 'about:blank',
-  status: 404,
-  title: 'Order not found',
-}, { code: Schema.Literal('order_not_found') }) {}
-
-// packages/contracts/src/orders/http.ts
-export class OrdersGroup extends HttpApiGroup.make('orders')
-  .add(
-    HttpApiEndpoint.post('placeOrder', '/v1/orders/:id/place', {
-      params: { id: OrderId },
-      success: OrderDto,
-      error: [OrderNotFoundProblem, OrderNotDraftProblem, OrderEmptyProblem],
-    }),
-  ) {}
+// packages/contracts/src/orders/routes.ts
+export const placeOrderRoute = createRoute({
+  method: 'post',
+  path: '/v1/orders/{id}/place',
+  operationId: 'placeOrder',
+  summary: 'Place a draft order',
+  tags: ['orders'],
+  request: { params: z.object({ id: OrderId }) },
+  responses: {
+    200: { content: { 'application/json': { schema: OrderResponse } }, description: 'Placed' },
+    404: problemResponse('order_not_found'),
+    409: problemResponse('order_not_draft'),
+    422: problemResponse('order_empty'),
+  },
+})
 ```
 
 ## Domain
 
 ```ts
-// apps/api/src/modules/orders/domain/order.ts
-export class Order extends Schema.Class<Order>('Order')({
-  id: OrderId,
-  status: Schema.Literals(['draft', 'placed']),
-  lines: Schema.Array(Line),
-}) {}
+// modules/orders/domain/errors.ts
+export type OrderError =
+  | { type: 'order_not_found' }
+  | { type: 'order_empty' }
+  | { type: 'order_not_draft' }
 
-export class OrderNotFound extends Schema.TaggedError<OrderNotFound>()('OrderNotFound', {}) {}
-export class OrderEmpty extends Schema.TaggedError<OrderEmpty>()('OrderEmpty', {}) {}
-export class OrderNotDraft extends Schema.TaggedError<OrderNotDraft>()('OrderNotDraft', {}) {}
+// modules/orders/domain/order.ts
+export type Order = { id: OrderId; status: 'draft' | 'placed'; lines: Line[] }
 
-export const place = Effect.fnUntraced(function* (order: Order) {
-  if (order.lines.length === 0) return yield* new OrderEmpty()
-  if (order.status !== 'draft') return yield* new OrderNotDraft()
-  return new Order({ ...order, status: 'placed' })
-})
+export function place(order: Order): Result<Order, OrderError> {
+  if (order.lines.length === 0) return err({ type: 'order_empty' })
+  if (order.status !== 'draft') return err({ type: 'order_not_draft' })
+  return ok({ ...order, status: 'placed' })
+}
 ```
 
 ## Port and adapter
 
 ```ts
 // application/ports.ts
-export class OrderRepository extends Context.Service<OrderRepository, {
-  findById(id: OrderId): Effect.Effect<Option.Option<Order>>
-  save(order: Order): Effect.Effect<void>
-}>()('api/orders/OrderRepository') {}
+export interface OrderRepository {
+  findById(id: OrderId): Promise<Order | undefined>
+  save(order: Order): Promise<void>
+}
 
-// infrastructure/order-repository.ts
-export const OrderRepositoryLive = Layer.effect(
-  OrderRepository,
-  Effect.gen(function* () {
-    const db = yield* Db // Drizzle Effect driver; see the Drizzle docs for setup
-    return OrderRepository.of({
-      findById: Effect.fn('OrderRepository.findById')(function* (id) { /* db.select ... */ }),
-      save: Effect.fn('OrderRepository.save')(function* (order) { /* db.insert ... onConflictDoUpdate */ }),
-    })
-  }),
-)
+// infrastructure/drizzle-order-repository.ts
+export const makeDrizzleOrderRepository = ({ dbSession }: { dbSession: DbSession }): OrderRepository => ({
+  findById: (id) => dbSession.executor().query.orders.findFirst({ where: eq(orders.id, id) }),
+  save: async (order) => { await dbSession.executor().insert(orders).values(order).onConflictDoUpdate(/* ... */) },
+})
 ```
 
-Database failures are defects inside the adapter (`Effect.orDie`) unless a caller can act on them.
+Adapters throw on infrastructure failure. The use case does not see it; `onError` returns `500`.
 
 ## Use case
 
 ```ts
 // application/place-order.ts
-export const placeOrder = Effect.fn('placeOrder')(function* (id: OrderId) {
-  const repo = yield* OrderRepository
-  const order = yield* repo.findById(id).pipe(
-    Effect.flatMap(Option.match({ onNone: () => new OrderNotFound(), onSome: Effect.succeed })),
-  )
-  const placed = yield* place(order)
-  yield* repo.save(placed)
-  return placed
-})
-```
+type Deps = { orderRepository: OrderRepository; unitOfWork: UnitOfWork }
 
-Domain errors (`OrderNotFound`, `OrderEmpty`) stay separate from the contract's problems (`OrderNotFoundProblem`). The handler maps one to the other, so the wire format can change without touching the domain.
+export const makePlaceOrder = ({ orderRepository, unitOfWork }: Deps) =>
+  (id: OrderId): ResultAsync<Order, OrderError> =>
+    unitOfWork.run(() =>
+      safeTry(async function* () {
+        const found = await orderRepository.findById(id)
+        if (!found) return err({ type: 'order_not_found' } as const)
+        const placed = yield* place(found)
+        await orderRepository.save(placed)
+        return ok(placed)
+      }),
+    )
+
+export type PlaceOrder = ReturnType<typeof makePlaceOrder>
+```
 
 ## Query function
 
 ```ts
 // infrastructure/list-orders.query.ts
-export const listOrders = Effect.fn('listOrders')(function* (customerId: CustomerId) {
-  const db = yield* Db
-  return yield* db.select({ /* DTO fields */ }).from(orders).where(eq(orders.customerId, customerId))
+export const makeListOrders = ({ db }: { db: Db }) =>
+  (customerId: CustomerId): Promise<z.infer<typeof OrderListResponse>> =>
+    db.select({ /* response fields */ }).from(orders).where(eq(orders.customerId, customerId)).then(toPage)
+```
+
+It returns the response shape from `packages/contracts`. It uses the root `db`, not the unit of work.
+
+## Route
+
+```ts
+// infrastructure/problems.ts
+const problems: Record<OrderError['type'], { status: 404 | 409 | 422; title: string }> = {
+  order_not_found: { status: 404, title: 'Order not found' },
+  order_not_draft: { status: 409, title: 'Order already placed' },
+  order_empty: { status: 422, title: 'Order has no lines' },
+}
+export const toProblem = (e: OrderError) => ({ type: 'about:blank', code: e.type, ...problems[e.type] })
+
+// infrastructure/routes.ts
+app.openapi(placeOrderRoute, async (c) => {
+  const placeOrder = c.var.scope.resolve<PlaceOrder>('placeOrder')
+  return (await placeOrder(c.req.valid('param').id)).match(
+    (order) => c.json(toOrderResponse(order), 200),
+    (error) => problemJson(c, toProblem(error)), // sets status, content-type, instance
+  )
 })
 ```
 
-It returns the DTO shape from `packages/contracts`. No repository, no entity.
+The `Record` keyed by the error union makes a new error a type error until it has a status.
 
-## Handler
+## Unit of work
+
+Repositories read the current executor from the scoped `DbSession`, so they join the transaction that the use case opened. An `Err` rolls back as well as a throw.
 
 ```ts
-// infrastructure/http.ts
-export const OrdersHttp = HttpApiBuilder.group(Api, 'orders', Effect.fn(function* (handlers) {
-  return handlers.handleAll({
-    placeOrder: ({ params }) =>
-      placeOrder(params.id).pipe(
-        Effect.map(toOrderDto),
-        Effect.catchTags({
-          OrderNotFound: () => Effect.fail(new OrderNotFoundProblem({ code: 'order_not_found' })),
-          OrderNotDraft: () => Effect.fail(new OrderNotDraftProblem({ code: 'order_not_draft' })),
-          OrderEmpty: () => Effect.fail(new OrderEmptyProblem({ code: 'order_empty' })),
-        }),
-      ),
-  })
-}))
+// apps/api/src/shared-kernel/unit-of-work.ts
+export interface UnitOfWork {
+  run<T, E>(fn: () => ResultAsync<T, E>): ResultAsync<T, E>
+}
+
+// apps/api/src/infrastructure/db.ts
+class Rollback<E> { constructor(readonly error: E) {} }
+
+export const makeDbSession = ({ db }: { db: Db }) => {
+  let current: Db | Tx = db
+  const afterCommit: Array<() => Promise<void>> = []
+  return {
+    executor: () => current,
+    afterCommit: (fn: () => Promise<void>) => void afterCommit.push(fn),
+    run<T, E>(fn: () => ResultAsync<T, E>): ResultAsync<T, E> {
+      const attempt = async (): Promise<Result<T, E>> => {
+        try {
+          const value = await db.transaction(async (tx) => {
+            current = tx
+            try {
+              const result = await fn()
+              if (result.isErr()) throw new Rollback(result.error)
+              return result.value
+            } finally {
+              current = db
+            }
+          })
+          for (const hook of afterCommit.splice(0)) await hook()
+          return ok(value)
+        } catch (e) {
+          if (e instanceof Rollback) return err(e.error as E)
+          throw e
+        }
+      }
+      return new ResultAsync(attempt())
+    },
+  }
+}
 ```
 
-## Module index and wiring
+One `run` per use case. No nesting, and no two `run`s in parallel in one scope.
+
+## Wiring
 
 ```ts
-// modules/orders/index.ts
-export const OrdersLayer = Layer.mergeAll(OrderRepositoryLive /*, other adapters */)
-export { OrdersHttp } from './infrastructure/http'
-export { listOrders } from './infrastructure/list-orders.query'
+// modules/orders/infrastructure/register.ts
+export function registerOrders(container: AwilixContainer) {
+  container.register({
+    orderRepository: asFunction(makeDrizzleOrderRepository).scoped(),
+    placeOrder: asFunction(makePlaceOrder).scoped(),
+    listOrders: asFunction(makeListOrders).singleton(),
+  })
+}
 
 // main.ts
-const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: '/openapi.json' }).pipe(
-  Layer.provide([OrdersHttp, TagsHttp]),
-  Layer.provide([OrdersLayer, TagsLayer]),
-  Layer.provide(DbLive),
-)
+const container = createContainer({ injectionMode: 'PROXY', strict: true })
+container.register({
+  db: asValue(db),
+  dbSession: asFunction(makeDbSession).scoped(),
+  unitOfWork: aliasTo('dbSession'),
+})
+registerOrders(container)
+registerTags(container)
 
-const Server = HttpRouter.serve(Layer.mergeAll(ApiRoutes, HttpApiScalar.layer(Api, { path: '/docs' }))).pipe(
-  Layer.provide(NodeHttpServer.layer(createServer, { port })),
-  Layer.provide(OtelTracer.layerGlobal),
-)
-
-Layer.launch(Server).pipe(NodeRuntime.runMain)
+app.use(async (c, next) => {
+  c.set('scope', container.createScope())
+  await next()
+})
 ```
 
 ## Use case test
 
 ```ts
-const OrderRepositoryTest = Layer.effect(OrderRepository, Effect.gen(function* () {
-  const store = yield* Ref.make(new Map<OrderId, Order>([[draft.id, draft]]))
-  return OrderRepository.of({
-    findById: (id) => Ref.get(store).pipe(Effect.map((m) => Option.fromNullishOr(m.get(id)))),
-    save: (o) => Ref.update(store, (m) => new Map(m).set(o.id, o)),
-  })
-}))
-
-layer(OrderRepositoryTest)('placeOrder', (it) => {
-  it.effect('places a draft order', () => Effect.gen(function* () {
-    const placed = yield* placeOrder(draft.id)
-    assert.strictEqual(placed.status, 'placed')
-  }))
+const container = createContainer({ injectionMode: 'PROXY', strict: true })
+container.register({
+  orderRepository: asValue(inMemoryOrderRepository([draftOrder])),
+  unitOfWork: asValue({ run: (fn) => fn() }),
+  placeOrder: asFunction(makePlaceOrder),
 })
+
+const result = await container.cradle.placeOrder(draftOrder.id)
+expect(result._unsafeUnwrap().status).toBe('placed')
+
+const empty = await container.cradle.placeOrder(emptyOrder.id)
+expect(empty._unsafeUnwrapErr()).toEqual({ type: 'order_empty' })
 ```
 
 ## Job worker
 
 ```ts
-// main or worker entry: one runtime, same Layers as the API
-const runtime = ManagedRuntime.make(Layer.mergeAll(OrdersLayer).pipe(Layer.provide(DbLive), Layer.provide(OtelTracer.layerGlobal)))
-
 await boss.work('orders.send-confirmation', async ([job]) => {
-  await runtime.runPromise(
-    Schema.decodeUnknownEffect(SendConfirmationJob)(job.data).pipe(
-      Effect.flatMap(sendConfirmation),
-      (effect) => withEvent('job orders.send-confirmation', {}, effect), // o11y-standards
-    ),
+  const payload = SendConfirmationJob.parse(job.data)        // packages/contracts
+  const scope = container.createScope()
+  const result = await withEvent('job orders.send-confirmation', {}, () =>   // o11y-standards
+    scope.resolve<SendConfirmation>('sendConfirmation')(payload),
   )
+  if (result.isErr()) recordJobError(result.error)            // expected failure: do not retry
 })
 ```
 
-A failed run rejects, so pg-boss retries it.
+A throw fails the run, so pg-boss retries it.

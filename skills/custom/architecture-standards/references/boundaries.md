@@ -6,7 +6,7 @@ The rules match layer folders by path, so a flat tiny module is checked only by 
 
 ```js
 // .dependency-cruiser.cjs
-const EFFECT = '(^|/)node_modules/(\\.pnpm/[^/]+/node_modules/)?(effect|@effect/[^/]+)/'
+const pkg = (names) => `(^|/)node_modules/(\\.pnpm/[^/]+/node_modules/)?(${names})/`
 
 module.exports = {
   forbidden: [
@@ -22,25 +22,25 @@ module.exports = {
     },
     {
       name: 'domain-is-pure',
-      comment: 'domain imports only domain, shared-kernel and effect.',
+      comment: 'domain imports only domain, shared-kernel and neverthrow.',
       severity: 'error',
       from: { path: '^apps/api/src/modules/[^/]+/domain/' },
       to: {
-        pathNot: ['^apps/api/src/modules/[^/]+/domain/', '^apps/api/src/shared-kernel/', EFFECT],
+        pathNot: ['^apps/api/src/modules/[^/]+/domain/', '^apps/api/src/shared-kernel/', pkg('neverthrow')],
       },
     },
     {
       name: 'application-not-infrastructure',
       severity: 'error',
       from: { path: '^apps/api/src/modules/[^/]+/application/' },
-      to: { path: '^apps/api/src/modules/[^/]+/infrastructure/' },
+      to: { path: ['^apps/api/src/modules/[^/]+/infrastructure/', '^apps/api/src/infrastructure/'] },
     },
     {
       name: 'contracts-standalone',
-      comment: 'contracts import only themselves and effect.',
+      comment: 'contracts import only themselves, zod and @hono/zod-openapi.',
       severity: 'error',
       from: { path: '^packages/contracts/src/' },
-      to: { pathNot: ['^packages/contracts/src/', EFFECT] },
+      to: { pathNot: ['^packages/contracts/src/', pkg('zod|@hono/zod-openapi')] },
     },
     {
       name: 'no-app-imports-in-packages',
