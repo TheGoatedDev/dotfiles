@@ -17,7 +17,7 @@ apps/
     src/
       main.ts              # awilix container, starts the server
       app.ts               # Hono app, middleware, module routes
-      worker.ts            # pg-boss workers
+      worker.ts            # background job workers, when the project has jobs
       modules/<name>/      # one folder per business area (orders, billing)
         index.ts           # what other modules may import
       shared/              # infrastructure every module uses: db, http, auth
