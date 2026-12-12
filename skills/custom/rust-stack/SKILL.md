@@ -5,9 +5,18 @@ description: Use when starting, scaffolding or adding a dependency to a Rust ser
 
 # Rust stack
 
-Defaults for new Rust code. In an existing project, follow what the project already uses, even when it differs from this list.
+Defaults for new Rust code. In an existing project, follow what the project already uses, even when it differs from this list. The exception is the Required section.
 
 Rust is for services and workers where performance justifies it, and for CLIs. Go (`go-stack`) or Hono (`tech-stack`) is the default for an ordinary service. Where the crate sits in the monorepo, and how Turborepo runs it, is in `folder-structure`. API conventions in `api-standards` apply unchanged. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details.
+
+## Required
+
+These apply in every project, new or existing. When one is missing, add it. When the project uses an alternative (for example ESLint instead of Biome), keep it and ask before you swap.
+
+- Toolchain pin: `rust-toolchain.toml` at the repo root.
+- Lint / format: `clippy -D warnings`, `rustfmt`, `cargo-deny`, `cargo-machete`.
+- Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `rustfmt` on `.rs` files.
+- Tests: `cargo nextest`.
 
 ## Core
 

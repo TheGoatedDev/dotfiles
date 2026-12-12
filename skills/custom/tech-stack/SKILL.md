@@ -5,9 +5,18 @@ description: Use when starting a new project, scaffolding an app, choosing a lib
 
 # Tech stack
 
-Defaults for new work. In an existing project, follow what the project already uses, even when it differs from this list.
+Defaults for new work. In an existing project, follow what the project already uses, even when it differs from this list. The exception is the Required section.
 
 Look up current docs with `find-docs` before you write setup code for any item below. Do not rely on memory for API details.
+
+## Required
+
+These apply in every project, new or existing. When one is missing, add it. When the project uses an alternative (for example ESLint instead of Biome), keep it and ask before you swap.
+
+- Toolchain pins: `packageManager` (`pnpm@<version>`) in the root `package.json`, and the Node version in `.node-version`. CI reads both.
+- Lint / format: Biome. CI also runs `typos` and `actionlint` (`pipeline-standards`).
+- Git hooks: Husky, lint-staged and commitlint, as in the Git hooks row.
+- Tests: Vitest, and Playwright for E2E (see Testing).
 
 ## Core
 
