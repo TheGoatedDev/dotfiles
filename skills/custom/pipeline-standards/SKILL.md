@@ -230,6 +230,24 @@ migrate-db  build-*   (one job per app, in parallel)
 - When it exists, destroy it completely with the project's tool, then remove its state or registration.
 - It can destroy only review environments. It refuses `uat` and `production`.
 
+## Local runs
+
+Run workflows locally with `act` (Docker) before you push them.
+
+```bash
+act -l                                    # list jobs per event
+act pull_request -W .github/workflows/ci.yml -j <job> \
+  -P ubuntu-latest=catthehacker/ubuntu:act-latest \
+  --container-architecture linux/amd64 \
+  -s GITHUB_TOKEN="$(gh auth token)"
+act pull_request -n                       # dry run: plan only, no containers
+```
+
+- Run only check workflows (`ci.yml`) for real. Run deploy, teardown and release workflows with `-n` only, because their steps act on real environments.
+- Secrets: `--secret-file .secrets` (git-ignored, dotenv format). Never pass a production credential.
+- `act` cannot do OIDC cloud login, environment protection rules or the GitHub cache service. A job that needs them passes on GitHub only. Say so instead of faking it.
+- `--container-architecture linux/amd64` matches GitHub's runners on Apple Silicon.
+
 ## Credentials
 
 - Prefer OIDC federation to stored cloud keys when the provider supports it.
@@ -251,4 +269,4 @@ The repository root has `release-please-config.json` and `.release-please-manife
 
 ## Finish
 
-Run `actionlint` on the changed workflows when it is available. In Review mode, also report each job that has no `timeout-minutes`, each check split across jobs that could be one job, and E2E tests that run in `ci.yml`. Report the classification of each workflow and what changed. State the UAT result each time: `UAT: enabled`, `UAT: absent (not needed)` or `UAT: mismatch`. In Migrate mode, open the pull request, list the created, changed and unchanged workflows and the deployment logic you kept, and give the pull request URL.
+Run `actionlint` on the changed workflows, then the changed check jobs with `act` (see Local runs), when they are available. In Review mode, also report each job that has no `timeout-minutes`, each check split across jobs that could be one job, and E2E tests that run in `ci.yml`. Report the classification of each workflow and what changed. State the UAT result each time: `UAT: enabled`, `UAT: absent (not needed)` or `UAT: mismatch`. In Migrate mode, open the pull request, list the created, changed and unchanged workflows and the deployment logic you kept, and give the pull request URL.
