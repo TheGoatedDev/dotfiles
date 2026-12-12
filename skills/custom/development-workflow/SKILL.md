@@ -90,6 +90,7 @@ After the last slice, run every automated check on the whole repository, not onl
 1. Everything `ci.yml` runs: Biome, typecheck, Vitest.
 2. Playwright E2E, when the project has it.
 3. The `a11y-test` skill, when the change has UI.
+4. The affected `ci.yml` jobs under `act`, when the change touched a file that triggers a local run (see `pipeline-standards`, Local runs).
 
 Rules:
 

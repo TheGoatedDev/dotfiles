@@ -232,7 +232,23 @@ migrate-db  build-*   (one job per app, in parallel)
 
 ## Local runs
 
-Run workflows locally with `act` (Docker) before you push them.
+Run workflows locally with `act` (Docker), so they are checked before they reach GitHub.
+
+When to run, without asking:
+
+- The change touches a file that CI depends on. Run the affected `ci.yml` jobs:
+  - `.github/workflows/*`
+  - `turbo.json`
+  - Lockfiles: `pnpm-lock.yaml`, `go.sum`, `Cargo.lock`
+  - Toolchain pins: the `toolchain` line in `go.mod`, `rust-toolchain.toml`, `.node-version`, `packageManager`
+  - A Dockerfile
+  - Root `package.json` scripts
+- A matrix changed. Run one cell with `--matrix <key>:<value>`.
+- A reusable workflow (`_deploy.yml`, `_teardown.yml`) was added or changed. Run its caller with `-n`, to check the inputs and the job wiring.
+- An `if:` or a `paths` filter changed. Run `act pull_request -n` and `act push -n`, and check which jobs fire.
+- CI is red on GitHub. Read `gh run view <run-id> --log-failed` first. Run `act -j <job>` when the log does not show the cause, or the failure happens only on the runner (Linux paths, a missing tool, an env var).
+
+When Docker is not running, say so and skip. Never add a git hook for `act`.
 
 ```bash
 act -l                                    # list jobs per event
