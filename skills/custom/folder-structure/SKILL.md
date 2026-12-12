@@ -88,10 +88,10 @@ apps/api-go/
   internal/dbq/         # sqlc output
   internal/platform/    # db, http, auth, telemetry
   sqlc.yaml  go.mod  package.json  turbo.json
-apps/worker-rs/         Cargo.toml, src/, .sqlx/, package.json, turbo.json
-go.work                 # only with more than one Go module
-Cargo.toml              # [workspace] members, when there are Rust crates
-rust-toolchain.toml
+apps/worker-rs/         Cargo.toml, build.rs, src/, .sqlx/, package.json, turbo.json
+go.work                 # with more than one Go module (gen/go counts)
+Cargo.toml  Cargo.lock  # [workspace] members, when there are Rust crates
+rust-toolchain.toml     # when there are Rust crates
 ```
 
 ```json
@@ -101,22 +101,77 @@ rust-toolchain.toml
   "scripts": {
     "build": "go build -o bin/api ./cmd/api",
     "dev": "go run ./cmd/api",
-    "test": "go test ./...",
-    "lint": "golangci-lint run"
+    "test": "go test -race ./...",
+    "lint": "golangci-lint run && govulncheck ./..."
+  },
+  "devDependencies": {
+    "@<project>/contracts": "workspace:*"
   }
 }
 ```
 
-Rust scripts: `cargo build --release --locked -p <crate>`, `cargo test --locked -p <crate>`, `cargo clippy --locked -p <crate> -- -D warnings`.
+Rust scripts:
+
+- `build`: `cargo build --release --locked -p <crate>`
+- `test`: `cargo nextest run --locked -p <crate>`
+- `lint`: `cargo clippy --locked -p <crate> -- -D warnings && cargo deny check && cargo machete`
+
+Package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit:
+
+```jsonc
+// apps/api-go/turbo.json
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^generate"],
+      "inputs": ["**/*.go", "go.mod", "go.sum", "$TURBO_ROOT$/go.work", "$TURBO_ROOT$/go.work.sum"],
+      "outputs": ["bin/**"],
+      "env": ["GOFLAGS", "CGO_ENABLED", "GOOS", "GOARCH"]
+    },
+    "test": {
+      "dependsOn": ["^generate"],
+      "inputs": ["**/*.go", "go.mod", "go.sum", "$TURBO_ROOT$/go.work", "$TURBO_ROOT$/go.work.sum"],
+      "env": ["GOFLAGS", "CGO_ENABLED", "DATABASE_URL"]
+    }
+  }
+}
+
+// apps/worker-rs/turbo.json
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^generate"],
+      "inputs": [
+        "src/**", "build.rs", "Cargo.toml", ".sqlx/**",
+        "$TURBO_ROOT$/Cargo.toml", "$TURBO_ROOT$/Cargo.lock", "$TURBO_ROOT$/rust-toolchain.toml"
+      ],
+      "outputs": ["$TURBO_ROOT$/target/release/<crate>"],
+      "env": ["SQLX_OFFLINE", "RUSTFLAGS", "CARGO_PROFILE_*"]
+    },
+    "test": {
+      "dependsOn": ["^generate"],
+      "inputs": [
+        "src/**", "tests/**", "build.rs", "Cargo.toml", ".sqlx/**",
+        "$TURBO_ROOT$/Cargo.toml", "$TURBO_ROOT$/Cargo.lock", "$TURBO_ROOT$/rust-toolchain.toml"
+      ],
+      "env": ["SQLX_OFFLINE", "RUSTFLAGS", "DATABASE_URL"]
+    }
+  }
+}
+```
 
 - Use the same task names as the TS packages (`build`, `dev`, `test`, `lint`), so `turbo run` covers every language.
-- Set `inputs` and `outputs` in a package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit. Include the lockfile, because Turborepo does not hash `go.sum` or `Cargo.lock`:
-  - Go: `inputs: ["**/*.go", "go.mod", "go.sum"]`, `outputs: ["bin/**"]`.
-  - Rust: `inputs: ["src/**", "Cargo.toml", "$TURBO_ROOT$/Cargo.lock"]`, `outputs: ["$TURBO_ROOT$/target/release/<crate>"]`. A Cargo workspace builds into the root `target/`.
+- List every file that changes the build in `inputs`. Turborepo does not hash `go.sum`, `Cargo.lock` or anything outside the package unless it is listed. A Cargo workspace builds into the root `target/`.
+- Env vars: Turborepo 2 runs in strict mode, so a task sees only what `env` and `passThroughEnv` list. Put vars that change the output in `env` (`DATABASE_URL`, `SQLX_OFFLINE`, `GOFLAGS`, `RUSTFLAGS`). Put toolchain paths in the root `globalPassThroughEnv`: `GOPATH`, `GOCACHE`, `GOMODCACHE`, `CARGO_HOME`, `RUSTUP_HOME`.
+- Generated contract code (`packages/contracts/gen/go`, `gen/rust`) sits outside the consuming package. Add `@<project>/contracts` as a `workspace:*` devDependency and `dependsOn: ["^generate"]`, so a contract change misses the cache.
 - Go module names follow the TS backend modules: `internal/orders` matches `modules/orders` and `features/orders`. A small CLI stays a flat `main` package.
 - Go and Rust never run migrations. `sqlc.yaml` reads `packages/db/drizzle` as its schema. sqlx checks queries against a database migrated by `drizzle-kit migrate`.
-- Express a dependency between languages as a `workspace:*` devDependency, so `dependsOn: ["^build"]` orders the tasks (for example, a Go API's spec export runs before the Kubb client is generated).
-- Pin the toolchains: `toolchain` in `go.mod`, `rust-toolchain.toml` at the root. CI installs them before `turbo run`.
+- Express any other dependency between languages the same way, as a `workspace:*` devDependency, so `dependsOn: ["^build"]` orders the tasks (for example, a Go API's spec export runs before the Kubb client is generated).
+- Pin the toolchains: `go` and `toolchain` in `go.mod`, and in `go.work` when there is one (it wins), and `rust-toolchain.toml` at the root. CI installs them before `turbo run`.
+- Git-ignore `bin/` and `target/`.
+- Docker: `turbo prune` prunes only the pnpm lockfile. A Go or Rust Dockerfile copies `go.work`, `go.work.sum`, the root `Cargo.toml`, `Cargo.lock` and `rust-toolchain.toml` itself, plus the module or crate and the `gen/` code it uses.
 - Biome and the `@/*` alias apply to TS packages only.
 
 ## Files
