@@ -10,7 +10,7 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 - `decision-diagrams` — rendered HTML diagram per option for each non-trivial grill question (ASCII fallback)
 - `grill-with-docs` — design interview while writing ADRs/glossary
 - `domain-modeling` — sharpen domain model; CONTEXT.md + ADRs
-- `development-workflow` — build process for features/non-trivial bugs: grill → approved plan file → slices with tests → full test round → browser dogfood with screenshots; also tracker-neutral issues (templates, type labels, statuses)
+- `development-workflow` — build process for features/non-trivial bugs: grill → approved plan file → slices with tests → full test round → browser dogfood with screenshots
 - `writing-whip` — kill AI writing tropes/behaviours at generation; replies, docs, outbound copy (tropes.fyi/whip)
 - `ponytail` — laziest solution that works (Claude plugin `ponytail@ponytail`, always-on; `/ponytail lite|full|ultra|off`)
 
