@@ -42,8 +42,10 @@ packages/
     drizzle.config.ts
     drizzle/               # migrations
   contracts/
-    src/<module>/          # request, response, event and job payload schemas
-  api-client/              # Kubb output (api-standards)
+    src/<module>/          # Zod: request, response, event and job payload schemas
+    gen/schema/            # JSON Schema exported from Zod
+    gen/go/  gen/rust/     # payload types for Go and Rust, when the repo has them
+  api-client/              # Kubb output (api-standards), src/<service>/ per API spec
   ui/  i18n/  telemetry/  config/
 ```
 
@@ -70,17 +72,26 @@ packages/
   - `db:generate` (`drizzle-kit generate`) and `db:migrate` (`drizzle-kit migrate`) are scripts in `packages/db`, run through Turbo.
   - The deploy runs `db:migrate` before the API starts.
 - `packages/contracts` holds every Zod schema that crosses a process or module boundary, in one folder per backend module. It imports only `zod`. It never imports from `apps/*`.
+  - When Go or Rust code reads these payloads, a `generate` task exports JSON Schema to `gen/schema/` and generates `gen/go/` (a Go module in `go.work`) and `gen/rust/` (a crate in the Cargo workspace). Commit the output.
+  - When the main API is not TypeScript, the API code owns the contract instead (see `api-standards`), and `packages/contracts` holds only generated code or does not exist.
 - No package imports from `apps/*`.
 
 ## Other languages (Go, Rust)
 
-Go modules and Rust crates live in `apps/` or `packages/` next to the TS packages. Turborepo sees only pnpm workspace packages, so each one gets a small `package.json` that wraps the toolchain. Do not use Turborepo's experimental `experimentalGoWorkspaces` or `experimentalCargoWorkspaces` flags.
+Go modules and Rust crates live in `apps/` or `packages/` next to the TS packages. Their libraries come from the `go-stack` and `rust-stack` skills. Turborepo sees only pnpm workspace packages, so each one gets a small `package.json` that wraps the toolchain. Do not use Turborepo's experimental `experimentalGoWorkspaces` or `experimentalCargoWorkspaces` flags.
 
 ```
-apps/api-go/        go.mod, main.go, package.json, turbo.json
-apps/worker-rs/     Cargo.toml, src/, package.json, turbo.json
-go.work             # only with more than one Go module
-Cargo.toml          # [workspace] members, when there are Rust crates
+apps/api-go/
+  cmd/api/main.go       # wiring: config, pool, handlers, server
+  cmd/openapi/main.go   # prints the spec, for the Kubb generate task
+  internal/<module>/    # handler.go, service.go, queries.sql, one per business area
+  internal/dbq/         # sqlc output
+  internal/platform/    # db, http, auth, telemetry
+  sqlc.yaml  go.mod  package.json  turbo.json
+apps/worker-rs/         Cargo.toml, src/, .sqlx/, package.json, turbo.json
+go.work                 # only with more than one Go module
+Cargo.toml              # [workspace] members, when there are Rust crates
+rust-toolchain.toml
 ```
 
 ```json
@@ -88,10 +99,10 @@ Cargo.toml          # [workspace] members, when there are Rust crates
   "name": "@<project>/api-go",
   "private": true,
   "scripts": {
-    "build": "go build -o bin/api .",
-    "dev": "go run .",
+    "build": "go build -o bin/api ./cmd/api",
+    "dev": "go run ./cmd/api",
     "test": "go test ./...",
-    "lint": "go vet ./..."
+    "lint": "golangci-lint run"
   }
 }
 ```
@@ -102,6 +113,8 @@ Rust scripts: `cargo build --release --locked -p <crate>`, `cargo test --locked 
 - Set `inputs` and `outputs` in a package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit. Include the lockfile, because Turborepo does not hash `go.sum` or `Cargo.lock`:
   - Go: `inputs: ["**/*.go", "go.mod", "go.sum"]`, `outputs: ["bin/**"]`.
   - Rust: `inputs: ["src/**", "Cargo.toml", "$TURBO_ROOT$/Cargo.lock"]`, `outputs: ["$TURBO_ROOT$/target/release/<crate>"]`. A Cargo workspace builds into the root `target/`.
+- Go module names follow the TS backend modules: `internal/orders` matches `modules/orders` and `features/orders`. A small CLI stays a flat `main` package.
+- Go and Rust never run migrations. `sqlc.yaml` reads `packages/db/drizzle` as its schema. sqlx checks queries against a database migrated by `drizzle-kit migrate`.
 - Express a dependency between languages as a `workspace:*` devDependency, so `dependsOn: ["^build"]` orders the tasks (for example, a Go API's spec export runs before the Kubb client is generated).
 - Pin the toolchains: `toolchain` in `go.mod`, `rust-toolchain.toml` at the root. CI installs them before `turbo run`.
 - Biome and the `@/*` alias apply to TS packages only.

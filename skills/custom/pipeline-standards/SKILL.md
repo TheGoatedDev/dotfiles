@@ -94,9 +94,16 @@ Do not test for a bot author. That also skips other bots.
 
 ### `ci.yml`
 
-- Checks only: Biome, typecheck and Vitest. No deployment. Read-only permissions.
+- Checks only: Biome, typecheck and Vitest, plus the Go and Rust checks below when the repository has them. No deployment. Read-only permissions.
 - One job. Install once, then `turbo run lint typecheck test --affected`. Turbo runs the tasks in parallel on the runner. Check out with enough history to compare with the base branch (`fetch-depth: 0`).
 - When the project has an API, the same job also runs the two checks from `api-standards`: the generated client matches the code, and `oasdiff breaking` passes.
+- Every repository also runs `typos` and `actionlint`.
+- When the repository has Go or Rust, the same job installs their toolchains before `turbo run`: `actions/setup-go` with `go-version-file`, and a Rust toolchain action that reads `rust-toolchain.toml`, with a Cargo cache. The language checks (`golangci-lint`, `govulncheck`, `clippy`, `cargo-deny`) run as Turbo tasks, listed in `go-stack` and `rust-stack`.
+- When Go or Rust code queries Postgres, start a Postgres service container and run these in order:
+  1. `drizzle-kit generate` shows no diff. Migrations are generated locally, because a column rename needs an interactive answer.
+  2. `drizzle-kit migrate` against the service container.
+  3. Go: `sqlc diff`, then `sqlc vet`.
+  4. Rust: `cargo sqlx prepare --check`.
 - No E2E tests here. They run against a deployed environment (see `deploy-review.yml` and `deploy-uat.yml`).
 - Draft pull requests do not run CI. It starts when the pull request is marked ready. `workflow_dispatch` runs it by hand on any branch.
 

@@ -1,0 +1,70 @@
+---
+name: rust-stack
+description: Use when starting, scaffolding or adding a dependency to a Rust service, worker or CLI, or when choosing a Rust crate. Defines the user's default Rust stack (axum + tokio + tower, utoipa, sqlx on Drizzle migrations, thiserror + anyhow, clap, tracing + OpenTelemetry, clippy + cargo-deny + cargo-machete + nextest). Also when the user says "Rust stack", "Rust service" or "set up a Rust app".
+---
+
+# Rust stack
+
+Defaults for new Rust code. In an existing project, follow what the project already uses, even when it differs from this list.
+
+Rust is for services and workers where performance justifies it, and for CLIs. Go (`go-stack`) or Hono (`tech-stack`) is the default for an ordinary service. Where the crate sits in the monorepo, and how Turborepo runs it, is in `folder-structure`. API conventions in `api-standards` apply unchanged. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details.
+
+## Core
+
+| Concern | Choice |
+|---------|--------|
+| Toolchain | `rust-toolchain.toml` at the repo root. Edition 2024. One Cargo workspace at the root |
+| Runtime | `tokio` |
+| HTTP | `axum`. Middleware as `tower` / `tower-http` layers (`TraceLayer`, timeout, CORS) |
+| OpenAPI | `utoipa` + `utoipa-axum`, when the service serves HTTP to the apps |
+| Database | `sqlx` (`postgres`, `runtime-tokio`, `macros`, `json`, `chrono`). Compile-time checked `query!` / `query_as!` |
+| Migrations | None in Rust. `packages/db` (Drizzle) owns every migration |
+| Errors | `thiserror` in library crates, `anyhow` in binaries. A service maps its errors to problem+json |
+| CLI and env | `clap` (derive). Env through `#[arg(env = "...")]`, so services and CLIs read config the same way |
+| Serialization | `serde`, `serde_json` |
+| Auth | Better Auth `jwt` plugin. Verify the bearer JWT locally against `/api/auth/jwks` (cached). Check `iss`, `aud` and `exp` |
+| Tests | `cargo nextest`. Postgres tests run against a database migrated by `drizzle-kit migrate` |
+| Lint / format | `clippy -D warnings`, `rustfmt`, `cargo-deny`, `cargo-machete`. `clippy::pedantic` is opt-in per crate |
+
+## The contract
+
+- When a Rust service serves the apps, its spec comes from `utoipa` derives. A `generate` binary prints `ApiDoc::openapi().to_pretty_json()` without starting the server, and the Turbo `generate` task hands it to Kubb.
+- When the Rust service is the main API, it owns the contract: job and event payloads are Rust types registered in the `ApiDoc` components.
+- When the main API is TypeScript or Go, payload types come from `packages/contracts/gen/rust` (generated with `cargo typify`). Do not write a second type by hand.
+- typify reads JSON Schema draft-07, not an OpenAPI document. Export from Zod with `z.toJSONSchema(schema, { target: "draft-07" })`. From an OpenAPI spec, copy `components.schemas` into a root schema's `definitions` first.
+
+## Database
+
+- Never use `sqlx migrate`, `sqlx::migrate!()` or `#[sqlx::test]` migrations. They keep their own `_sqlx_migrations` table.
+- Postgres enums need a Rust type and an annotation in every query:
+
+  ```rust
+  #[derive(sqlx::Type)]
+  #[sqlx(type_name = "order_status", rename_all = "lowercase")]
+  enum OrderStatus { Pending, Paid }
+
+  sqlx::query_as!(Order, r#"select id, status as "status: OrderStatus" from orders"#)
+  ```
+
+- jsonb with a contract: `meta as "meta: Json<OrderMeta>"`. Opaque jsonb stays `serde_json::Value`.
+- Run `cargo sqlx prepare` and commit `.sqlx/`, so builds work with `SQLX_OFFLINE=true` and no database. Re-run it after every migration, including an added enum value.
+- Pin `sqlx-cli` to the same minor version as the `sqlx` crate.
+
+## Telemetry
+
+Same model as `o11y-standards`: one root span per unit of work, fields added to it, no log events inside a unit of work.
+
+- `tracing` with `tracing-opentelemetry`, exporting through `opentelemetry-otlp`. Configure with `OTEL_*` env vars.
+- `tower-http` `TraceLayer` creates the request span. Add fields to the root span with `Span::record`, declared up front as `tracing::field::Empty`.
+- The `opentelemetry*` crates are pre-1.0. Keep them, and `tracing-opentelemetry`, on matching versions.
+
+## Checks
+
+- The package `lint` script runs `cargo clippy --locked -p <crate> -- -D warnings`, `cargo deny check` and `cargo machete`.
+- Tests: `cargo nextest run --locked -p <crate>`.
+- lint-staged runs `rustfmt --edition 2024` on staged `.rs` files.
+
+## Rules
+
+- Do not add an alternative to a listed choice (for example actix-web, diesel, sea-orm, async-std, eyre) unless the user asks.
+- Need something not listed? Prefer the standard library or a crate the workspace already has. Ask before you add a framework-level dependency.

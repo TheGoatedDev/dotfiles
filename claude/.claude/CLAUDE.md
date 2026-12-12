@@ -26,6 +26,8 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 ## JS / tooling
 
 - `tech-stack` — default TS stack for new apps/deps (TanStack Router SPA, Hono, Postgres+Drizzle, Better Auth, Expo, OTel)
+- `go-stack` — default Go stack for services/CLIs (huma, sqlc+pgx on Drizzle migrations, slog+OTel, golangci-lint)
+- `rust-stack` — default Rust stack for perf-critical services/workers/CLIs (axum, utoipa, sqlx, tracing+OTel, clippy/cargo-deny)
 - `api-standards` — API conventions: REST/WebSocket/SSE/webhooks, OpenAPI via `@hono/zod-openapi`, problem+json, Kubb client
 - `folder-structure` — default monorepo layout: apps/api modules (flat → layers), web/mobile features, packages (db, contracts, api-client), naming, tests
 - `o11y-standards` — observability via wide events: one OTel root span per unit of work, field registry, privacy allowlist, SLOs + burn-rate alerts

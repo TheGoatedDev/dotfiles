@@ -13,11 +13,11 @@ Look up current docs with `find-docs` before you write setup code for any item b
 
 | Layer | Choice | Related skill |
 |-------|--------|---------------|
-| Language | TypeScript (strict) | |
+| Language | TypeScript (strict). Go for services and CLIs, Rust for services and workers where performance justifies it | `go-stack`, `rust-stack` |
 | Runtime / package manager | Node + pnpm (workspaces, catalogs) | `pnpm` |
 | Monorepo | Turborepo, only when there are several packages | `turborepo` |
 | Lint / format | Biome | |
-| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `biome check --write` on staged files. `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). Typecheck and tests stay in CI | `pipeline-standards` |
+| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `biome check --write` on staged files (plus `gofumpt` and `rustfmt` when the repo has Go or Rust). `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). Typecheck and tests stay in CI | `pipeline-standards` |
 | Web framework | TanStack Router (file-based routes) + Vite, client-only SPA. TanStack Start only when a page needs SSR or SEO, and ask first | |
 | Server state | TanStack Query (router integration) | |
 | API | Hono + `@hono/zod-openapi` | `api-standards` |
@@ -85,4 +85,4 @@ OpenTelemetry for traces, metrics and logs on the server. What to record, and ho
 
 ## Per project (ask the user)
 
-Deployment and hosting (the pipeline around it is in `pipeline-standards`), telemetry backend, background jobs, realtime, rate limiting, storage provider. Languages other than TypeScript have no default here.
+Deployment and hosting (the pipeline around it is in `pipeline-standards`), telemetry backend, background jobs, realtime, rate limiting, storage provider.

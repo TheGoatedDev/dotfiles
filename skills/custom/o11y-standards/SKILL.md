@@ -9,7 +9,7 @@ Defaults for new projects. In an existing project, follow the conventions it alr
 
 The model is wide events: for each unit of work, a service emits one event with every fact you could later want to filter or group by. Background: <https://boristane.com/blog/observability-wide-events-101/>.
 
-Stack choices (OpenTelemetry, `pino`, OTLP, PostHog) come from the `tech-stack` skill. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details or semantic convention names.
+Stack choices (OpenTelemetry, `pino`, OTLP, PostHog) come from the `tech-stack` skill. Go and Rust services follow the same model; their libraries are in `go-stack` and `rust-stack`. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details or semantic convention names.
 
 Load a reference when the task needs it:
 
