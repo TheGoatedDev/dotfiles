@@ -18,6 +18,8 @@ Do not add `@kubb/plugin-zod` for your own API:
 
 Use `plugin-zod` (with the client `validator` option) only when you generate a client for a third-party API whose spec you do not control.
 
+Keep the schemas in `packages/contracts` as plain wire shapes. Put `.transform()`, `z.coerce`, `.default()` and refinements at the edge (the route handler or the form), not in the shared schema. JSON Schema cannot express them, so they drop out of the spec or change it. Then `z.input` and `z.output` differ, and the Kubb type matches only one of them.
+
 ## Request headers
 
 Configure the fetch client to send `X-PostHog-Session-ID` and `X-PostHog-Distinct-ID` (from the PostHog SDK), `X-Client-Version` and `X-Client-Platform` on every call. On a failed call, attach the response's `X-Request-Id` to the PostHog exception as `request_id`. The `o11y-standards` skill uses these to link sessions to traces.
