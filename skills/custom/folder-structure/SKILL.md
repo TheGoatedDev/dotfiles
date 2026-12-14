@@ -173,14 +173,17 @@ Package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit:
 ```
 
 - Use the same task names as the TS packages (`build`, `dev`, `test`, `lint`), so `turbo run` covers every language. Go, Rust and Python packages also have `audit`. Set `"audit": { "cache": false }` in the root `turbo.json`: the advisory databases change daily, so a cached pass proves nothing.
+- Lint config at the root (`.golangci.yml`, `deny.toml`, `rustfmt.toml`, `clippy.toml`, the root `pyproject.toml`) is outside the package. Give `lint` `inputs: ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.golangci.yml"]` and the equivalent per language, so a config change misses the cache.
 - List every file that changes the build in `inputs`. Turborepo does not hash `go.sum`, `Cargo.lock` or anything outside the package unless it is listed. A Cargo workspace builds into the root `target/`.
 - Env vars: Turborepo 2 runs in strict mode, so a task sees only what `env` and `passThroughEnv` list. Put vars that change the output in `env` (`DATABASE_URL`, `SQLX_OFFLINE`, `GOFLAGS`, `RUSTFLAGS`). Put toolchain paths in the root `globalPassThroughEnv`: `GOPATH`, `GOCACHE`, `GOMODCACHE`, `CARGO_HOME`, `RUSTUP_HOME`.
-- Generated contract code (`packages/contracts/gen/go`, `gen/rust`) sits outside the consuming package. Add `@<project>/contracts` as a `workspace:*` devDependency and `dependsOn: ["^generate"]`, so a contract change misses the cache.
+- Generated contract code (`packages/contracts/gen/go`, `gen/rust`, `gen/python`) sits outside the consuming package. Add `@<project>/contracts` as a `workspace:*` devDependency and `dependsOn: ["^generate"]`, so a contract change misses the cache. A Python consumer also lists it in `[tool.uv.sources]` (see `python-stack`).
+- The dependency direction follows the contract owner. TS main: every other package depends on `@<project>/contracts`, as in the `api-go` example. Go, Rust or Python main: `@<project>/contracts` depends on the main backend (its `generate` reads that spec), and the main backend does not depend on contracts. Both directions at once is a cycle, and Turborepo refuses to run.
 - Go module names follow the TS backend modules: `internal/orders` matches `modules/orders` and `features/orders`. A small CLI stays a flat `main` package.
 - Only the main backend's language runs migrations (see Packages). The others read `packages/db/schema.sql`: sqlc as its `schema:`, sqlx and sqlacodegen against a database loaded from it.
 - Express any other dependency between languages the same way, as a `workspace:*` devDependency, so `dependsOn: ["^build"]` orders the tasks (for example, a Go API's spec export runs before the Kubb client is generated).
 - Pin the toolchains: `go` and `toolchain` in `go.mod`, and in `go.work` when there is one (it wins), `rust-toolchain.toml` and `.python-version` at the root. CI installs them before `turbo run`.
-- Git-ignore `bin/` and `target/`.
+- Git-ignore `bin/`, `target/`, `.venv/` and `__pycache__/`.
+- Exclude `**/gen/**` from Biome (`files.includes` with `!**/gen/**`). Generated JSON Schema and code stay as the generator wrote them.
 - Docker: `turbo prune` prunes only the pnpm lockfile. A Go, Rust or Python Dockerfile copies `go.work`, `go.work.sum`, the root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, the root `pyproject.toml`, `uv.lock` and `.python-version` itself, plus the module or crate and the `gen/` code it uses.
 - Biome and the `@/*` alias apply to TS packages only.
 

@@ -22,7 +22,7 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 | Concern | Choice |
 |---------|--------|
-| Toolchain | `uv`. Python 3.14 by default, lower per package only when a dependency needs it. One uv workspace at the repo root, one `uv.lock` |
+| Toolchain | `uv`. Python 3.14 by default. One uv workspace at the repo root, one `uv.lock`, one `.venv`. A workspace has one Python version: when a dependency needs an older one, lower it for the whole workspace, or move that package out as its own uv project with its own lockfile |
 | HTTP + OpenAPI | FastAPI, async routes. Code first: the Pydantic models and routes are the spec |
 | Data models | Pydantic v2 at every boundary (HTTP, jobs, events, config). Plain dataclasses inside |
 | Config / env | `pydantic-settings` (`BaseSettings`). Fail at startup on a missing value |
@@ -52,7 +52,7 @@ Root `pyproject.toml`:
 
 ```toml
 [tool.uv.workspace]
-members = ["apps/*-py", "packages/contracts/gen/python"]
+members = ["apps/*-py", "packages/contracts/gen/python"]  # plus "packages/db" when Python is the main backend
 
 [tool.ruff.lint]
 extend-select = ["E", "F", "I", "UP", "B", "SIM", "S", "ASYNC", "ANN"]
@@ -66,6 +66,8 @@ all = "error"
 
 - `ty` has no "disallow untyped defs" switch. Ruff `ANN` closes that gap.
 - `ty` finds the venv through `VIRTUAL_ENV`, so run it with `uv run ty check`.
+- Ruff and ty config lives only in the root `pyproject.toml`. A package `pyproject.toml` has no `[tool.ruff]` or `[tool.ty]` table: one would replace the root config, not merge with it, and strict mode would silently turn off.
+- A package that uses generated contract types declares `contracts` in its dependencies with `[tool.uv.sources] contracts = { workspace = true }`.
 
 ## HTTP and the contract
 
