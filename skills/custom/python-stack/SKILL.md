@@ -15,7 +15,7 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 - Toolchain pin: `.python-version` at the repo root, matched by `requires-python` in each `pyproject.toml`.
 - Lint / format: `ruff check` and `ruff format`. Type check: `ty check` with every rule as an error.
-- Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `ruff format` and `ruff check --fix` on `.py` files.
+- Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `ruff format` and `ruff check --fix` on `.py` files, and `pre-push` running the `audit` task.
 - Tests: `pytest`.
 
 ## Core
@@ -95,7 +95,7 @@ Same model as `o11y-standards`: one root span per unit of work, fields added to 
 
 - The package `lint` script runs `ruff check`, `ruff format --check` and `ty check`.
 - Tests: `pytest`.
-- Vulnerabilities: `uv export --format requirements-txt | uvx pip-audit -r /dev/stdin --no-deps --disable-pip`. pip-audit does not read `uv.lock`. Switch to `uv audit` when it leaves preview.
+- The `audit` script: `uv export --package <pkg> --format requirements-txt | uvx pip-audit -r /dev/stdin --no-deps --disable-pip`. pip-audit does not read `uv.lock`. Switch to `uv audit` when it leaves preview.
 - CI sets `UV_MALWARE_CHECK=1` and installs with `uv sync --locked`.
 
 ## Rules

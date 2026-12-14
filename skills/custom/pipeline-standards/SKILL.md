@@ -95,7 +95,7 @@ Do not test for a bot author. That also skips other bots.
 ### `ci.yml`
 
 - Checks only: Biome, typecheck and Vitest, plus the Go, Rust and Python checks below when the repository has them. No deployment. Read-only permissions.
-- One job. Install once, then `turbo run lint typecheck test --affected`. Turbo runs the tasks in parallel on the runner. Check out with enough history to compare with the base branch (`fetch-depth: 0`).
+- One job. Install once, then `turbo run lint typecheck test --affected`, then `pnpm audit --prod --audit-level high` and `turbo run audit` on every package (not `--affected`: a new advisory can hit unchanged code). Turbo runs the tasks in parallel on the runner. Check out with enough history to compare with the base branch (`fetch-depth: 0`).
 - When the project has an API, the same job also runs the two checks from `api-standards`: the generated client matches the code, and `oasdiff breaking` passes.
 - Every repository also runs `typos` and `actionlint`.
 - When the repository has Go, Rust or Python, the same job installs their toolchains before `turbo run`: `actions/setup-go` with `go-version-file`, a Rust toolchain action that reads `rust-toolchain.toml` with a Cargo cache, and `astral-sh/setup-uv` (v10, cache on) then `uv sync --locked` with `UV_MALWARE_CHECK=1`. The language checks (`golangci-lint`, `govulncheck`, `clippy`, `cargo-deny`, `ruff`, `ty`, `pip-audit`) run as Turbo tasks, listed in `go-stack`, `rust-stack` and `python-stack`.

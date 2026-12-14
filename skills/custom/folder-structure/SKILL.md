@@ -86,7 +86,7 @@ packages/
 
 Go modules, Rust crates and Python packages live in `apps/` or `packages/` next to the TS packages. Their libraries come from the `go-stack`, `rust-stack` and `python-stack` skills. Python uses one uv workspace at the root (`[tool.uv.workspace]`, one `uv.lock`), the same way Cargo does. Turborepo sees only pnpm workspace packages, so each one gets a small `package.json` that wraps the toolchain. Do not use Turborepo's experimental `experimentalGoWorkspaces` or `experimentalCargoWorkspaces` flags.
 
-Python scripts: `uv run --package <pkg> pytest`, `uv run ruff check && uv run ruff format --check && uv run ty check`. Python `inputs`: `["src/**", "tests/**", "pyproject.toml", "$TURBO_ROOT$/uv.lock", "$TURBO_ROOT$/pyproject.toml", "$TURBO_ROOT$/.python-version"]`. Put `UV_CACHE_DIR` in `globalPassThroughEnv`.
+Python scripts: `uv run --package <pkg> pytest`, `uv run ruff check && uv run ruff format --check && uv run ty check`, and the `audit` script from `python-stack`. Python `inputs`: `["src/**", "tests/**", "pyproject.toml", "$TURBO_ROOT$/uv.lock", "$TURBO_ROOT$/pyproject.toml", "$TURBO_ROOT$/.python-version"]`. Put `UV_CACHE_DIR` in `globalPassThroughEnv`.
 
 ```
 apps/api-go/
@@ -110,7 +110,8 @@ rust-toolchain.toml     # when there are Rust crates
     "build": "go build -o bin/api ./cmd/api",
     "dev": "go run ./cmd/api",
     "test": "go test -race ./...",
-    "lint": "golangci-lint run && govulncheck ./..."
+    "lint": "golangci-lint run",
+    "audit": "govulncheck ./..."
   },
   "devDependencies": {
     "@<project>/contracts": "workspace:*"
@@ -122,7 +123,8 @@ Rust scripts:
 
 - `build`: `cargo build --release --locked -p <crate>`
 - `test`: `cargo nextest run --locked -p <crate>`
-- `lint`: `cargo clippy --locked -p <crate> -- -D warnings && cargo deny check && cargo machete`
+- `lint`: `cargo clippy --locked -p <crate> -- -D warnings && cargo deny check licenses bans sources && cargo machete`
+- `audit`: `cargo deny check advisories`
 
 Package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit:
 
@@ -170,7 +172,7 @@ Package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit:
 }
 ```
 
-- Use the same task names as the TS packages (`build`, `dev`, `test`, `lint`), so `turbo run` covers every language.
+- Use the same task names as the TS packages (`build`, `dev`, `test`, `lint`), so `turbo run` covers every language. Go, Rust and Python packages also have `audit`. Set `"audit": { "cache": false }` in the root `turbo.json`: the advisory databases change daily, so a cached pass proves nothing.
 - List every file that changes the build in `inputs`. Turborepo does not hash `go.sum`, `Cargo.lock` or anything outside the package unless it is listed. A Cargo workspace builds into the root `target/`.
 - Env vars: Turborepo 2 runs in strict mode, so a task sees only what `env` and `passThroughEnv` list. Put vars that change the output in `env` (`DATABASE_URL`, `SQLX_OFFLINE`, `GOFLAGS`, `RUSTFLAGS`). Put toolchain paths in the root `globalPassThroughEnv`: `GOPATH`, `GOCACHE`, `GOMODCACHE`, `CARGO_HOME`, `RUSTUP_HOME`.
 - Generated contract code (`packages/contracts/gen/go`, `gen/rust`) sits outside the consuming package. Add `@<project>/contracts` as a `workspace:*` devDependency and `dependsOn: ["^generate"]`, so a contract change misses the cache.

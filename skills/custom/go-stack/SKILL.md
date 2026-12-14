@@ -15,7 +15,7 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 - Toolchain pin: the `go` and `toolchain` lines in `go.mod`.
 - Lint / format: `golangci-lint` v2 with the `.golangci.yml` below, `gofumpt`, `govulncheck`.
-- Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `gofumpt -w` on `.go` files.
+- Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `gofumpt -w` on `.go` files, and `pre-push` running the `audit` task.
 - Tests: `go test -race ./...` with `testify/require`.
 
 ## Core
@@ -77,7 +77,7 @@ formatters:
   enable: [gofumpt]
 ```
 
-- The package `lint` script runs `golangci-lint run` and `govulncheck ./...`.
+- The package `lint` script runs `golangci-lint run`. The `audit` script runs `govulncheck ./...`.
 - lint-staged runs `gofumpt -w` on staged `.go` files.
 - Tests: `go test -race ./...`.
 

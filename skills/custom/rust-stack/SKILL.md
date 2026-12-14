@@ -15,7 +15,7 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 - Toolchain pin: `rust-toolchain.toml` at the repo root.
 - Lint / format: `clippy -D warnings`, `rustfmt`, `cargo-deny`, `cargo-machete`.
-- Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `rustfmt` on `.rs` files.
+- Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `rustfmt` on `.rs` files, and `pre-push` running the `audit` task.
 - Tests: `cargo nextest`.
 
 ## Core
@@ -71,7 +71,7 @@ Same model as `o11y-standards`: one root span per unit of work, fields added to 
 
 ## Checks
 
-- The package `lint` script runs `cargo clippy --locked -p <crate> -- -D warnings`, `cargo deny check` and `cargo machete`.
+- The package `lint` script runs `cargo clippy --locked -p <crate> -- -D warnings`, `cargo deny check licenses bans sources` and `cargo machete`. The `audit` script runs `cargo deny check advisories` (RustSec).
 - Tests: `cargo nextest run --locked -p <crate>`.
 - lint-staged runs `rustfmt --edition 2024` on staged `.rs` files.
 

@@ -15,7 +15,8 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 - Toolchain pins: `packageManager` (`pnpm@<version>`) in the root `package.json`, and the Node version in `.node-version`. CI reads both.
 - Lint / format: Biome. CI also runs `typos` and `actionlint` (`pipeline-standards`).
-- Git hooks: Husky, lint-staged and commitlint, as in the Git hooks row.
+- Git hooks: Husky, lint-staged, commitlint and the `pre-push` audit, as in the Git hooks row.
+- Vulnerabilities: `pnpm audit --prod --audit-level high`, in `pre-push` and CI.
 - Tests: Vitest, and Playwright for E2E (see Testing).
 
 ## Core
@@ -26,7 +27,7 @@ These apply in every project, new or existing. When one is missing, add it. When
 | Runtime / package manager | Node + pnpm (workspaces, catalogs) | `pnpm` |
 | Monorepo | Turborepo, only when there are several packages | `turborepo` |
 | Lint / format | Biome | |
-| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `biome check --write` on staged files (plus `gofumpt`, `rustfmt`, and `ruff format` + `ruff check --fix` when the repo has Go, Rust or Python). `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). Typecheck and tests stay in CI | `pipeline-standards` |
+| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `biome check --write` on staged files (plus `gofumpt`, `rustfmt`, and `ruff format` + `ruff check --fix` when the repo has Go, Rust or Python). `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). `pre-push`: `pnpm audit --prod --audit-level high`, then `turbo run audit` (the Go, Rust and Python scanners, when the repo has them). Typecheck and tests stay in CI | `pipeline-standards` |
 | Web framework | TanStack Router (file-based routes) + Vite, client-only SPA. TanStack Start only when a page needs SSR or SEO, and ask first | |
 | Server state | TanStack Query (router integration) | |
 | API | Hono + `@hono/zod-openapi` | `api-standards` |
