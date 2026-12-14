@@ -1,6 +1,6 @@
 ---
 name: go-stack
-description: Use when starting, scaffolding or adding a dependency to a Go service, worker or CLI, or when choosing a Go library. Defines the user's default Go stack (huma on net/http, sqlc + pgx on Drizzle migrations, caarlos0/env, cobra, slog + OpenTelemetry, testify + testcontainers, golangci-lint v2 + gofumpt + govulncheck). Also when the user says "Go stack", "golang service" or "set up a Go app".
+description: Use when starting, scaffolding or adding a dependency to a Go service, worker or CLI, or when choosing a Go library. Defines the user's default Go stack (huma on net/http, sqlc + pgx, goose when Go is the main backend, caarlos0/env, cobra, slog + OpenTelemetry, testify + testcontainers, golangci-lint v2 + gofumpt + govulncheck). Also when the user says "Go stack", "golang service" or "set up a Go app".
 ---
 
 # Go stack
@@ -25,7 +25,7 @@ These apply in every project, new or existing. When one is missing, add it. When
 | Toolchain | `go` and `toolchain` lines in `go.mod`. CI reads them with `actions/setup-go` `go-version-file` |
 | HTTP + OpenAPI | huma v2 (`github.com/danielgtaylor/huma/v2`) on a stdlib `http.ServeMux` (`humago` adapter). Code first: the operation structs are the spec |
 | Database | `sqlc` + `pgx/v5` (`sql_package: pgx/v5`). Queries are SQL files |
-| Migrations | None in Go. `packages/db` (Drizzle) owns every migration |
+| Migrations | `goose` v3, only when Go is the main backend. Otherwise none: the main backend's language owns them |
 | Wiring | Constructors called by hand in `cmd/<bin>/main.go`. No DI container |
 | Config / env | `github.com/caarlos0/env/v11` into a typed struct (`env.ParseAs[Config]()`). Fail at startup on a missing value |
 | Errors | `error` values, wrapped with `fmt.Errorf("...: %w", err)`. Sentinel or typed errors for the cases a caller branches on |
@@ -45,11 +45,15 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 ## Database
 
-- `sqlc.yaml` points `schema:` at `packages/db/drizzle` (the folder, unchanged). sqlc reads only the top-level `.sql` files, in name order.
+The main backend's language owns the migrations, and every other language reads `packages/db/schema.sql` (see `folder-structure`).
+
+- Go is main: `packages/db` is a Go module in `go.work`, holding `migrations/*.sql` (goose `-- +goose Up` / `-- +goose Down`) and an `embed.go` that exports them as an `embed.FS`. `//go:embed` cannot reach `..`, so the app imports the module instead. Run them at startup or in the deploy with `goose.NewProvider(goose.DialectPostgres, db, migrations.FS)`. Name files with a timestamp prefix: sqlc reads them in name order.
+- Go is not main: never run migrations.
+- `sqlc.yaml` points `schema:` at `packages/db/schema.sql`, whoever owns the migrations. Use sqlc 1.31 or newer: older versions fail on the `\restrict` lines that current `pg_dump` writes.
 - Set `analyzer: { database: false }` so `sqlc generate` and `sqlc diff` work without a database. Keep the `database:` block for `sqlc vet`.
 - jsonb columns with a contract: map them to the generated type with an `overrides` entry per column. Opaque jsonb stays `[]byte`.
 - Commit the sqlc output (`internal/dbq`).
-- River's tables come in through Drizzle: `river migrate-get --all --exclude-version 1 --up > up.sql`, pasted into a `drizzle-kit generate --custom` migration. Never run `river migrate-up`.
+- River's tables come in through the owner's migrations: `river migrate-get --all --exclude-version 1 --up` gives the SQL (a `drizzle-kit generate --custom` migration, a goose file, an Alembic `op.execute`). Never run `river migrate-up`.
 
 ## Telemetry
 

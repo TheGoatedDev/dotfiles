@@ -22,17 +22,17 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 | Layer | Choice | Related skill |
 |-------|--------|---------------|
-| Language | TypeScript (strict). Go for services and CLIs, Rust for services and workers where performance justifies it | `go-stack`, `rust-stack` |
+| Language | TypeScript (strict). Go for services and CLIs, Rust for services and workers where performance justifies it, Python where its ecosystem is the reason (ML, data) and for scripts | `go-stack`, `rust-stack`, `python-stack` |
 | Runtime / package manager | Node + pnpm (workspaces, catalogs) | `pnpm` |
 | Monorepo | Turborepo, only when there are several packages | `turborepo` |
 | Lint / format | Biome | |
-| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `biome check --write` on staged files (plus `gofumpt` and `rustfmt` when the repo has Go or Rust). `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). Typecheck and tests stay in CI | `pipeline-standards` |
+| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `biome check --write` on staged files (plus `gofumpt`, `rustfmt`, and `ruff format` + `ruff check --fix` when the repo has Go, Rust or Python). `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). Typecheck and tests stay in CI | `pipeline-standards` |
 | Web framework | TanStack Router (file-based routes) + Vite, client-only SPA. TanStack Start only when a page needs SSR or SEO, and ask first | |
 | Server state | TanStack Query (router integration) | |
 | API | Hono + `@hono/zod-openapi` | `api-standards` |
 | API client | Kubb (generated from OpenAPI) | `api-standards` |
 | Database | Postgres | |
-| ORM / migrations | Drizzle (`drizzle-kit`) | |
+| ORM / migrations | Drizzle (`drizzle-kit`). It owns the migrations when TS is the main backend | `folder-structure` |
 | Validation | Zod 4 | |
 | Env vars | `@t3-oss/env-core` (Zod, client/server split) | |
 | DI | awilix (`PROXY`, `strict`, factory functions, scope per request/job) | |

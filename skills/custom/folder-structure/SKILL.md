@@ -40,11 +40,12 @@ packages/
     src/schema/index.ts
     src/client.ts
     drizzle.config.ts
-    drizzle/               # migrations
+    drizzle/               # migrations (TS main; see Packages for other owners)
+    schema.sql             # pg_dump of the migrated schema, read by other languages
   contracts/
     src/<module>/          # Zod: request, response, event and job payload schemas
     gen/schema/            # JSON Schema exported from Zod
-    gen/go/  gen/rust/     # payload types for Go and Rust, when the repo has them
+    gen/go/  gen/rust/  gen/python/  # payload types per language, when the repo has them
   api-client/              # Kubb output (api-standards), src/<service>/ per API spec
   ui/  i18n/  telemetry/  config/
 ```
@@ -68,17 +69,24 @@ packages/
 
 - Create a package only when two or more apps share the code.
 - Scope every package with the project name: `@<project>/db`, `@<project>/contracts`. They are not published.
-- `packages/db` owns the Drizzle schema, the client and the migrations. The API, the worker and scripts import `@<project>/db`.
-  - `db:generate` (`drizzle-kit generate`) and `db:migrate` (`drizzle-kit migrate`) are scripts in `packages/db`, run through Turbo.
-  - The deploy runs `db:migrate` before the API starts.
+- `packages/db` holds the migrations, in the main backend's language. Only that language migrates.
+  - TS main: the Drizzle schema, the client and `drizzle/`. The API, the worker and scripts import `@<project>/db`.
+  - Python main: a uv workspace member with the SQLAlchemy models, `alembic.ini` and `migrations/`.
+  - Go main: a Go module in `go.work` with goose `migrations/*.sql` and an `embed.go`.
+  - Rust main: `migrations/` for `sqlx migrate`.
+  - `db:generate` and `db:migrate` are scripts in `packages/db`, run through Turbo, whatever the tool. The deploy runs `db:migrate` before the API starts.
+  - `packages/db/schema.sql` is the handoff to every other language: after `db:migrate`, `pg_dump --schema-only --no-owner --no-privileges` writes it. Commit it. CI fails on a diff.
+  - A TS app that reads a database it does not own uses `drizzle-kit pull` for its schema. Do not keep `pull`'s generated migration.
 - `packages/contracts` holds every Zod schema that crosses a process or module boundary, in one folder per backend module. It imports only `zod`. It never imports from `apps/*`.
-  - When Go or Rust code reads these payloads, a `generate` task exports JSON Schema to `gen/schema/` and generates `gen/go/` (a Go module in `go.work`) and `gen/rust/` (a crate in the Cargo workspace). Commit the output.
+  - When Go, Rust or Python code reads these payloads, a `generate` task exports JSON Schema to `gen/schema/` and generates `gen/go/` (a Go module in `go.work`), `gen/rust/` (a crate in the Cargo workspace) and `gen/python/` (a uv workspace member). Commit the output.
   - When the main API is not TypeScript, the API code owns the contract instead (see `api-standards`), and `packages/contracts` holds only generated code or does not exist.
 - No package imports from `apps/*`.
 
-## Other languages (Go, Rust)
+## Other languages (Go, Rust, Python)
 
-Go modules and Rust crates live in `apps/` or `packages/` next to the TS packages. Their libraries come from the `go-stack` and `rust-stack` skills. Turborepo sees only pnpm workspace packages, so each one gets a small `package.json` that wraps the toolchain. Do not use Turborepo's experimental `experimentalGoWorkspaces` or `experimentalCargoWorkspaces` flags.
+Go modules, Rust crates and Python packages live in `apps/` or `packages/` next to the TS packages. Their libraries come from the `go-stack`, `rust-stack` and `python-stack` skills. Python uses one uv workspace at the root (`[tool.uv.workspace]`, one `uv.lock`), the same way Cargo does. Turborepo sees only pnpm workspace packages, so each one gets a small `package.json` that wraps the toolchain. Do not use Turborepo's experimental `experimentalGoWorkspaces` or `experimentalCargoWorkspaces` flags.
+
+Python scripts: `uv run --package <pkg> pytest`, `uv run ruff check && uv run ruff format --check && uv run ty check`. Python `inputs`: `["src/**", "tests/**", "pyproject.toml", "$TURBO_ROOT$/uv.lock", "$TURBO_ROOT$/pyproject.toml", "$TURBO_ROOT$/.python-version"]`. Put `UV_CACHE_DIR` in `globalPassThroughEnv`.
 
 ```
 apps/api-go/
@@ -167,11 +175,11 @@ Package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit:
 - Env vars: Turborepo 2 runs in strict mode, so a task sees only what `env` and `passThroughEnv` list. Put vars that change the output in `env` (`DATABASE_URL`, `SQLX_OFFLINE`, `GOFLAGS`, `RUSTFLAGS`). Put toolchain paths in the root `globalPassThroughEnv`: `GOPATH`, `GOCACHE`, `GOMODCACHE`, `CARGO_HOME`, `RUSTUP_HOME`.
 - Generated contract code (`packages/contracts/gen/go`, `gen/rust`) sits outside the consuming package. Add `@<project>/contracts` as a `workspace:*` devDependency and `dependsOn: ["^generate"]`, so a contract change misses the cache.
 - Go module names follow the TS backend modules: `internal/orders` matches `modules/orders` and `features/orders`. A small CLI stays a flat `main` package.
-- Go and Rust never run migrations. `sqlc.yaml` reads `packages/db/drizzle` as its schema. sqlx checks queries against a database migrated by `drizzle-kit migrate`.
+- Only the main backend's language runs migrations (see Packages). The others read `packages/db/schema.sql`: sqlc as its `schema:`, sqlx and sqlacodegen against a database loaded from it.
 - Express any other dependency between languages the same way, as a `workspace:*` devDependency, so `dependsOn: ["^build"]` orders the tasks (for example, a Go API's spec export runs before the Kubb client is generated).
-- Pin the toolchains: `go` and `toolchain` in `go.mod`, and in `go.work` when there is one (it wins), and `rust-toolchain.toml` at the root. CI installs them before `turbo run`.
+- Pin the toolchains: `go` and `toolchain` in `go.mod`, and in `go.work` when there is one (it wins), `rust-toolchain.toml` and `.python-version` at the root. CI installs them before `turbo run`.
 - Git-ignore `bin/` and `target/`.
-- Docker: `turbo prune` prunes only the pnpm lockfile. A Go or Rust Dockerfile copies `go.work`, `go.work.sum`, the root `Cargo.toml`, `Cargo.lock` and `rust-toolchain.toml` itself, plus the module or crate and the `gen/` code it uses.
+- Docker: `turbo prune` prunes only the pnpm lockfile. A Go, Rust or Python Dockerfile copies `go.work`, `go.work.sum`, the root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, the root `pyproject.toml`, `uv.lock` and `.python-version` itself, plus the module or crate and the `gen/` code it uses.
 - Biome and the `@/*` alias apply to TS packages only.
 
 ## Files

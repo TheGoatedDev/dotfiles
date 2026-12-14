@@ -94,16 +94,18 @@ Do not test for a bot author. That also skips other bots.
 
 ### `ci.yml`
 
-- Checks only: Biome, typecheck and Vitest, plus the Go and Rust checks below when the repository has them. No deployment. Read-only permissions.
+- Checks only: Biome, typecheck and Vitest, plus the Go, Rust and Python checks below when the repository has them. No deployment. Read-only permissions.
 - One job. Install once, then `turbo run lint typecheck test --affected`. Turbo runs the tasks in parallel on the runner. Check out with enough history to compare with the base branch (`fetch-depth: 0`).
 - When the project has an API, the same job also runs the two checks from `api-standards`: the generated client matches the code, and `oasdiff breaking` passes.
 - Every repository also runs `typos` and `actionlint`.
-- When the repository has Go or Rust, the same job installs their toolchains before `turbo run`: `actions/setup-go` with `go-version-file`, and a Rust toolchain action that reads `rust-toolchain.toml`, with a Cargo cache. The language checks (`golangci-lint`, `govulncheck`, `clippy`, `cargo-deny`) run as Turbo tasks, listed in `go-stack` and `rust-stack`.
-- When Go or Rust code queries Postgres, start a Postgres service container and run these in order:
-  1. `drizzle-kit generate` shows no diff. Migrations are generated locally, because a column rename needs an interactive answer.
-  2. `drizzle-kit migrate` against the service container.
-  3. Go: `sqlc diff`, then `sqlc vet`.
-  4. Rust: `cargo sqlx prepare --check`.
+- When the repository has Go, Rust or Python, the same job installs their toolchains before `turbo run`: `actions/setup-go` with `go-version-file`, a Rust toolchain action that reads `rust-toolchain.toml` with a Cargo cache, and `astral-sh/setup-uv` (v10, cache on) then `uv sync --locked` with `UV_MALWARE_CHECK=1`. The language checks (`golangci-lint`, `govulncheck`, `clippy`, `cargo-deny`, `ruff`, `ty`, `pip-audit`) run as Turbo tasks, listed in `go-stack`, `rust-stack` and `python-stack`.
+- When more than one language queries Postgres, start a Postgres service container and run these in order:
+  1. The owner has no pending migration: `drizzle-kit generate` shows no diff (TS) or `alembic check` passes (Python). Migrations are generated locally, because a rename needs an interactive answer.
+  2. `db:migrate` against the service container.
+  3. `pg_dump --schema-only --no-owner --no-privileges` matches the committed `packages/db/schema.sql`.
+  4. Go: `sqlc diff`, then `sqlc vet`.
+  5. Rust: `cargo sqlx prepare --check`.
+  6. Python, when it is not the owner: `sqlacodegen` output matches the committed models.
 - No E2E tests here. They run against a deployed environment (see `deploy-review.yml` and `deploy-uat.yml`).
 - Draft pull requests do not run CI. It starts when the pull request is marked ready. `workflow_dispatch` runs it by hand on any branch.
 

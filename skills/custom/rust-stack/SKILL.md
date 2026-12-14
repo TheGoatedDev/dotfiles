@@ -1,6 +1,6 @@
 ---
 name: rust-stack
-description: Use when starting, scaffolding or adding a dependency to a Rust service, worker or CLI, or when choosing a Rust crate. Defines the user's default Rust stack (axum + tokio + tower, utoipa, sqlx on Drizzle migrations, thiserror + anyhow, clap, tracing + OpenTelemetry, clippy + cargo-deny + cargo-machete + nextest). Also when the user says "Rust stack", "Rust service" or "set up a Rust app".
+description: Use when starting, scaffolding or adding a dependency to a Rust service, worker or CLI, or when choosing a Rust crate. Defines the user's default Rust stack (axum + tokio + tower, utoipa, sqlx, sqlx migrate when Rust is the main backend, thiserror + anyhow, clap, tracing + OpenTelemetry, clippy + cargo-deny + cargo-machete + nextest). Also when the user says "Rust stack", "Rust service" or "set up a Rust app".
 ---
 
 # Rust stack
@@ -27,11 +27,11 @@ These apply in every project, new or existing. When one is missing, add it. When
 | HTTP | `axum`. Middleware as `tower` / `tower-http` layers (`TraceLayer`, timeout, CORS) |
 | OpenAPI | `utoipa` + `utoipa-axum`, when the service serves HTTP to the apps |
 | Database | `sqlx` (`postgres`, `runtime-tokio`, `macros`, `json`, `chrono`). Compile-time checked `query!` / `query_as!` |
-| Migrations | None in Rust. `packages/db` (Drizzle) owns every migration |
+| Migrations | `sqlx migrate`, only when Rust is the main backend. Otherwise none: the main backend's language owns them |
 | Errors | `thiserror` in library crates, `anyhow` in binaries. A service maps its errors to problem+json |
 | CLI and env | `clap` (derive). Env through `#[arg(env = "...")]`, so services and CLIs read config the same way |
 | Serialization | `serde`, `serde_json` |
-| Tests | `cargo nextest`. Postgres tests run against a database migrated by `drizzle-kit migrate` |
+| Tests | `cargo nextest`. Postgres tests run against a database built from `packages/db/schema.sql`, or from the migrations when Rust is main |
 | Lint / format | `clippy -D warnings`, `rustfmt`, `cargo-deny`, `cargo-machete`. `clippy::pedantic` is opt-in per crate |
 
 ## The contract
@@ -43,7 +43,10 @@ These apply in every project, new or existing. When one is missing, add it. When
 
 ## Database
 
-- Never use `sqlx migrate`, `sqlx::migrate!()` or `#[sqlx::test]` migrations. They keep their own `_sqlx_migrations` table.
+The main backend's language owns the migrations, and every other language reads `packages/db/schema.sql` (see `folder-structure`).
+
+- Rust is main: the migrations live in `packages/db/migrations/` (`sqlx migrate add -r <name>`). Embed them with `sqlx::migrate!("../../packages/db/migrations")` (relative to the crate) and point tests at the same path: `#[sqlx::test(migrations = "../../packages/db/migrations")]`.
+- Rust is not main: never use `sqlx migrate`, `sqlx::migrate!()` or `#[sqlx::test]` migrations. Load `schema.sql` into the database with `psql -f` instead. Use `#[sqlx::test(migrations = false)]`.
 - Postgres enums need a Rust type and an annotation in every query:
 
   ```rust

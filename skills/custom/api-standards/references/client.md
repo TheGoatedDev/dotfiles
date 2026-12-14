@@ -11,7 +11,7 @@ Check current Kubb docs (kubb.dev) before you write `kubb.config.ts`. Plugin opt
 - `@kubb/plugin-fetch`: the HTTP client. Native `fetch`, so it works in the browser, Node and React Native.
 - `@kubb/plugin-react-query`: TanStack Query hooks (`useListOrders`, `useCreateOrder`).
 - `@kubb/plugin-zod`: only in these cases:
-  - The main API is Go or Rust. Forms use the generated Zod schemas, which carry the struct-tag rules (`format`, `maxLength`, `minimum`, `enum`).
+  - The main API is Go, Rust or Python. Forms use the generated Zod schemas, which carry the struct-tag or Pydantic `Field` rules (`format`, `maxLength`, `minimum`, `enum`).
   - A third-party API whose spec you do not control, with the client `validator` option.
 
 When the main API is TypeScript, do not add `plugin-zod`. Forms use the source Zod schemas from `packages/contracts` (the `tech-stack` rule: one schema shared by client and server). The server validates its own responses, and `oasdiff` blocks breaking changes, so the client does not validate them again.
@@ -29,6 +29,7 @@ Configure the fetch client to send `X-PostHog-Session-ID` and `X-PostHog-Distinc
   - Hono: import the app and call its spec generator.
   - Go: run `cmd/openapi` (see `go-stack`).
   - Rust: run the crate's `generate` binary (see `rust-stack`).
+  - Python: run `python -m <pkg>.openapi` (see `python-stack`).
 - A Turbo `generate` task runs the export, then `kubb generate`.
 - Commit the generated output, so PR diffs show contract changes.
 

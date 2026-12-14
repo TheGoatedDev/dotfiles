@@ -7,7 +7,7 @@ description: Use when designing, adding, changing or reviewing an HTTP endpoint,
 
 Defaults for new APIs. In an existing project, follow the conventions it already has, even when they differ from these.
 
-Stack choices (Hono, Zod, OTel) come from the `tech-stack` skill. A Go or Rust API follows the same conventions with the libraries in `go-stack` or `rust-stack`. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details.
+Stack choices (Hono, Zod, OTel) come from the `tech-stack` skill. A Go, Rust or Python API follows the same conventions with the libraries in `go-stack`, `rust-stack` or `python-stack`. Look up current docs with `find-docs` before you write setup code. Do not rely on memory for API details.
 
 Load a reference when the task needs it:
 
@@ -16,10 +16,10 @@ Load a reference when the task needs it:
 
 ## Contract
 
-- Code first. Define every route with `@hono/zod-openapi` (`createRoute`). The route definition is the spec. In Go use huma, in Rust utoipa.
+- Code first. Define every route with `@hono/zod-openapi` (`createRoute`). The route definition is the spec. In Go use huma, in Rust utoipa, in Python FastAPI.
 - The language of the main API owns the contract:
-  - TypeScript: Zod in `packages/contracts` is the source. Go and Rust payload types are generated from it: `z.toJSONSchema(schema, { target: "draft-07" })` writes `gen/schema/`, then `go-jsonschema` writes `gen/go/` and `cargo typify` writes `gen/rust/`.
-  - Go or Rust: the API's structs are the source. Job and event payloads are registered as spec components even when no route uses them, so every consumer generates from the one spec.
+  - TypeScript: Zod in `packages/contracts` is the source. Go and Rust payload types are generated from it: `z.toJSONSchema(schema, { target: "draft-07" })` writes `gen/schema/`, then `go-jsonschema` writes `gen/go/`, `cargo typify` writes `gen/rust/` and `datamodel-code-generator` writes `gen/python/`.
+  - Go, Rust or Python: the API's structs or Pydantic models are the source. Job and event payloads are registered as spec components even when no route uses them, so every consumer generates from the one spec.
   - Cross-field rules and Zod refinements do not survive JSON Schema. They run on the server only.
 - Serve the spec at `GET /openapi.json` and docs at `/docs` with Scalar (`@scalar/hono-api-reference`). Make both public only when the project has third-party consumers. Otherwise, serve them in development only.
 - `operationId`: camelCase `verbNoun`, unique, stable within a version. Examples: `listOrders`, `getOrder`, `createOrder`, `updateOrder`, `replaceOrder`, `deleteOrder`, `cancelOrder`. Kubb derives function and hook names from it.
