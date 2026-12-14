@@ -14,6 +14,7 @@ Python is for services and workers where its ecosystem is the reason (ML inferen
 These apply in every project, new or existing. When one is missing, add it. When the project uses an alternative (for example black or mypy), keep it and ask before you swap.
 
 - Toolchain pin: `.python-version` at the repo root, matched by `requires-python` in each `pyproject.toml`.
+- Version pins: every dependency `==1.2.3` (write it, or `uv add --bounds exact`, a preview flag). Checked by `uv lock --check` and `scripts/check-pins.py` (see `folder-structure`, Version pinning).
 - Lint / format: `ruff check` and `ruff format`. Type check: `ty check` with every rule as an error.
 - Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `ruff format` and `ruff check --fix` on `.py` files, and `pre-push` running the `audit` task.
 - Tests: `pytest`.

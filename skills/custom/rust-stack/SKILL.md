@@ -14,6 +14,7 @@ Rust is for services and workers where performance justifies it, and for CLIs. G
 These apply in every project, new or existing. When one is missing, add it. When the project uses an alternative (for example ESLint instead of Biome), keep it and ask before you swap.
 
 - Toolchain pin: `rust-toolchain.toml` at the repo root.
+- Version pins: every dependency in `[workspace.dependencies]` with an exact `=1.2.3`, crates use `dep.workspace = true`. Checked by `cargo deny check bans` and `scripts/check-pins.py` (see `folder-structure`, Version pinning).
 - Lint / format: `clippy -D warnings`, `rustfmt`, `cargo-deny`, `cargo-machete`.
 - Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `rustfmt` on `.rs` files, and `pre-push` running the `audit` task.
 - Tests: `cargo nextest`.

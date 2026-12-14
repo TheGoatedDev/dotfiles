@@ -59,7 +59,7 @@ GitHub bills each job separately and rounds it up to a whole minute. Standard ru
 - **Timeouts:** every job sets `timeout-minutes`: 10 for checks, versioning and infrastructure previews, 30 for a deploy, 15 for a teardown. The default is 360.
 - **Caches:** `actions/setup-node` with `cache: pnpm`. Turbo's task cache (`.turbo/cache`) in `actions/cache`, keyed by commit SHA with a prefix restore key. Docker builds with the GitHub Actions layer cache (`type=gha`). See the `turborepo` skill for the details.
 - **Storage:** `retention-days: 7` on every uploaded artifact. Upload Playwright traces and reports only when a test fails.
-- **Dependency updates:** Renovate groups all non-major updates into one weekly pull request. Major updates stay separate.
+- **Dependency updates:** Renovate groups all non-major updates into one weekly pull request. Major updates stay separate. Set `rangeStrategy: "pin"`, so Renovate keeps the exact pins from `folder-structure` (Version pinning).
 
   ```json
   { "extends": ["config:recommended", "schedule:weekly", "group:allNonMajor"] }
@@ -97,7 +97,7 @@ Do not test for a bot author. That also skips other bots.
 - Checks only: Biome, typecheck and Vitest, plus the Go, Rust and Python checks below when the repository has them. No deployment. Read-only permissions.
 - One job. Install once, then `turbo run lint typecheck test --affected`, then `pnpm audit --prod --audit-level high` and `turbo run audit` on every package (not `--affected`: a new advisory can hit unchanged code). Turbo runs the tasks in parallel on the runner. Check out with enough history to compare with the base branch (`fetch-depth: 0`).
 - When the project has an API, the same job also runs the two checks from `api-standards`: the generated client matches the code, and `oasdiff breaking` passes.
-- Every repository also runs `typos` and `actionlint`.
+- Every repository also runs `typos` and `actionlint`, and the version pin checks from `folder-structure` (Version pinning) for each language it has.
 - When the repository has Go, Rust or Python, the same job installs their toolchains before `turbo run`: `actions/setup-go` with `go-version-file`, a Rust toolchain action that reads `rust-toolchain.toml` with a Cargo cache, and `astral-sh/setup-uv` (v10, cache on) then `uv sync --locked` with `UV_MALWARE_CHECK=1`. The language checks (`golangci-lint`, `govulncheck`, `clippy`, `cargo-deny`, `ruff`, `ty`, `pip-audit`) run as Turbo tasks, listed in `go-stack`, `rust-stack` and `python-stack`.
 - When more than one language queries Postgres, start a Postgres service container and run these in order:
   1. The owner has no pending migration: `drizzle-kit generate` shows no diff (TS) or `alembic check` passes (Python). Migrations are generated locally, because a rename needs an interactive answer.

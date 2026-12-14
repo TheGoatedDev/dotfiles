@@ -187,6 +187,66 @@ Package `turbo.json` (`"extends": ["//"]`). The JS defaults do not fit:
 - Docker: `turbo prune` prunes only the pnpm lockfile. A Go, Rust or Python Dockerfile copies `go.work`, `go.work.sum`, the root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, the root `pyproject.toml`, `uv.lock` and `.python-version` itself, plus the module or crate and the `gen/` code it uses.
 - Biome and the `@/*` alias apply to TS packages only.
 
+## Version pinning
+
+Every dependency is an exact version, and the whole repo uses one version of each. Renovate does the updates.
+
+| Language | One version | Exact pin | Check |
+|---|---|---|---|
+| TS | pnpm `catalog:` with `catalogMode: strict` in `pnpm-workspace.yaml` | `saveExact: true` in `pnpm-workspace.yaml`. Catalog and `package.json` versions have no `^` or `~` | `syncpack lint` (v15 or newer, it reads catalogs) |
+| Go | `go work sync` aligns every module to the workspace build list | `go.mod` versions are exact already | `go work sync && go mod tidy -diff && git diff --exit-code` |
+| Rust | `[workspace.dependencies]` in the root `Cargo.toml`. Crates use `dep.workspace = true` | `=1.2.3` | `cargo deny check bans` with `[bans.workspace-dependencies] duplicates = "deny"` and `unused = "deny"`, plus `scripts/check-pins.py` |
+| Python | One `uv.lock` resolves the whole workspace | `==1.2.3` | `uv lock --check`, plus `scripts/check-pins.py` |
+
+`.syncpackrc.json`:
+
+```json
+{
+  "semverGroups": [{ "label": "Exact versions", "range": "", "dependencies": ["**"], "packages": ["**"] }]
+}
+```
+
+`scripts/check-pins.py`, run with `python3 scripts/check-pins.py`:
+
+```python
+#!/usr/bin/env python3
+"""Fail when a Cargo.toml or pyproject.toml dependency is not an exact pin."""
+import pathlib, re, sys, tomllib
+
+SKIP = {".venv", "target", "node_modules", ".git"}
+bad = []
+for path in pathlib.Path(".").rglob("*.toml"):
+    if path.name not in ("Cargo.toml", "pyproject.toml") or SKIP & set(path.parts):
+        continue
+    data = tomllib.loads(path.read_text())
+    if path.name == "Cargo.toml":
+        # shortcut: [target.'cfg(...)'.dependencies] tables are not checked
+        tables = [data.get("workspace", {}).get("dependencies", {})]
+        tables += [data.get(k, {}) for k in ("dependencies", "dev-dependencies", "build-dependencies")]
+        for table in tables:
+            for name, spec in table.items():
+                if isinstance(spec, dict):
+                    if spec.get("workspace") or ("path" in spec and "version" not in spec):
+                        continue
+                    spec = spec.get("version", "")
+                if not spec.startswith("="):
+                    bad.append(f"{path}: {name} = {spec!r}")
+    else:
+        local = set(data.get("tool", {}).get("uv", {}).get("sources", {}))
+        deps = list(data.get("project", {}).get("dependencies", []))
+        for group in data.get("dependency-groups", {}).values():
+            deps += [d for d in group if isinstance(d, str)]
+        for dep in deps:
+            name = re.split(r"[\s\[<>=!~;@]", dep, maxsplit=1)[0]
+            if name not in local and "==" not in dep:
+                bad.append(f"{path}: {dep!r}")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+```
+
+- Workspace packages stay `workspace:*` (TS), `workspace = true` (Rust) or a `[tool.uv.sources]` workspace entry (Python). They are not pinned.
+- lint-staged runs the language's check when a manifest is staged (`package.json`, `pnpm-workspace.yaml`, `go.mod`, `Cargo.toml`, `pyproject.toml`). CI runs them all.
+
 ## Files
 
 - kebab-case for every file, including React components (`order-card.tsx`).

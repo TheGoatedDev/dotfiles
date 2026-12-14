@@ -14,6 +14,7 @@ Go is for services and CLIs. Where the module sits in the monorepo, and how Turb
 These apply in every project, new or existing. When one is missing, add it. When the project uses an alternative (for example ESLint instead of Biome), keep it and ask before you swap.
 
 - Toolchain pin: the `go` and `toolchain` lines in `go.mod`.
+- Version pins: one version per dependency across modules, checked with `go work sync && go mod tidy -diff` (see `folder-structure`, Version pinning).
 - Lint / format: `golangci-lint` v2 with the `.golangci.yml` below, `gofumpt`, `govulncheck`.
 - Git hooks: the repo's Husky setup (`tech-stack`), with lint-staged running `gofumpt -w` on `.go` files, and `pre-push` running the `audit` task.
 - Tests: `go test -race ./...` with `testify/require`.
