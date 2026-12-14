@@ -31,7 +31,6 @@ These apply in every project, new or existing. When one is missing, add it. When
 | Errors | `thiserror` in library crates, `anyhow` in binaries. A service maps its errors to problem+json |
 | CLI and env | `clap` (derive). Env through `#[arg(env = "...")]`, so services and CLIs read config the same way |
 | Serialization | `serde`, `serde_json` |
-| Auth | Better Auth `jwt` plugin. Verify the bearer JWT locally against `/api/auth/jwks` (cached). Check `iss`, `aud` and `exp` |
 | Tests | `cargo nextest`. Postgres tests run against a database migrated by `drizzle-kit migrate` |
 | Lint / format | `clippy -D warnings`, `rustfmt`, `cargo-deny`, `cargo-machete`. `clippy::pedantic` is opt-in per crate |
 

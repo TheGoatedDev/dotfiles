@@ -31,7 +31,6 @@ These apply in every project, new or existing. When one is missing, add it. When
 | Errors | `error` values, wrapped with `fmt.Errorf("...: %w", err)`. Sentinel or typed errors for the cases a caller branches on |
 | CLI | `cobra` for a CLI with subcommands. Stdlib `flag` for a single-command tool |
 | Jobs | Per project. When a Go service needs jobs, use River (`riverqueue/river`) on the same Postgres |
-| Auth | Better Auth `jwt` plugin. Verify the bearer JWT locally against `/api/auth/jwks` (cached) |
 | Tests | Stdlib `testing` + `github.com/stretchr/testify/require`. Postgres via `testcontainers-go/modules/postgres` |
 | Lint / format | `golangci-lint` v2 with `gofumpt` as formatter. `govulncheck` |
 
@@ -51,11 +50,6 @@ These apply in every project, new or existing. When one is missing, add it. When
 - jsonb columns with a contract: map them to the generated type with an `overrides` entry per column. Opaque jsonb stays `[]byte`.
 - Commit the sqlc output (`internal/dbq`).
 - River's tables come in through Drizzle: `river migrate-get --all --exclude-version 1 --up > up.sql`, pasted into a `drizzle-kit generate --custom` migration. Never run `river migrate-up`.
-
-## Auth
-
-- Set the Better Auth `jwt` plugin's `issuer` and `audience` explicitly. Check signature, `iss`, `aud` and `exp` on every request. With the default issuer and audience, a session JWT also passes as an access token.
-- Clients get the token from `GET /api/auth/token`. Its default lifetime is 15 minutes, so revocation waits at most that long.
 
 ## Telemetry
 

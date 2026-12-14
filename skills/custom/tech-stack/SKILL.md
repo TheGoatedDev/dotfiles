@@ -1,6 +1,6 @@
 ---
 name: tech-stack
-description: Use when starting a new project, scaffolding an app, choosing a library or framework, or adding a dependency. Defines the user's default TypeScript stack (TanStack Router SPA, Hono, Postgres + Drizzle, Better Auth, Zod, shadcn/ui, Expo, OpenTelemetry). Also when the user says "my stack", "usual stack" or "set up a new app".
+description: Use when starting a new project, scaffolding an app, choosing a library or framework, or adding a dependency. Defines the user's default TypeScript stack (TanStack Router SPA, Hono, Postgres + Drizzle, Zod, shadcn/ui, Expo, OpenTelemetry). Also when the user says "my stack", "usual stack" or "set up a new app".
 ---
 
 # Tech stack
@@ -33,7 +33,6 @@ These apply in every project, new or existing. When one is missing, add it. When
 | API client | Kubb (generated from OpenAPI) | `api-standards` |
 | Database | Postgres | |
 | ORM / migrations | Drizzle (`drizzle-kit`) | |
-| Auth | Better Auth (Drizzle adapter) | |
 | Validation | Zod 4 | |
 | Env vars | `@t3-oss/env-core` (Zod, client/server split) | |
 | DI | awilix (`PROXY`, `strict`, factory functions, scope per request/job) | |
@@ -51,7 +50,7 @@ These apply in every project, new or existing. When one is missing, add it. When
 | IDs | CUID2 (`@paralleldrive/cuid2`) |
 | Email | Resend + React Email |
 | File storage | S3-compatible API: `s3mini` default; `aws4fetch` for signing/presign only; `@aws-sdk/client-s3` only for features the light clients lack |
-| Payments | Polar for selling to individuals (merchant of record); Stripe (Better Auth plugin) for B2B or marketplaces |
+| Payments | Polar for selling to individuals (merchant of record); Stripe for B2B or marketplaces |
 | AI / LLM | Vercel AI SDK |
 | i18n | Paraglide JS (inlang), shared `packages/i18n` |
 | Product analytics / flags / client errors | PostHog (`posthog:*` skills) |
@@ -73,7 +72,6 @@ OpenTelemetry for traces, metrics and logs on the server. What to record, and ho
 |---------|--------|
 | Framework | Expo + Expo Router, builds and releases via EAS |
 | Styling | NativeWind |
-| Auth | `@better-auth/expo` against the web backend |
 | i18n | Same Paraglide `packages/i18n`, locale from `expo-localization` |
 | Layout | Same Turborepo as web: `apps/web`, `apps/mobile`, shared `packages/*` |
 
@@ -85,13 +83,13 @@ OpenTelemetry for traces, metrics and logs on the server. What to record, and ho
 
 ## Rules
 
-- IDs: Drizzle `text('id').primaryKey().$defaultFn(() => createId())`. Set Better Auth `advanced.database.generateId: () => createId()` so auth tables match. Postgres cannot generate CUID2, so raw SQL inserts must pass an ID.
+- IDs: Drizzle `text('id').primaryKey().$defaultFn(() => createId())`. Postgres cannot generate CUID2, so raw SQL inserts must pass an ID.
 - One Zod schema per form, shared by the client form and the Hono route. The API always validates again.
-- The SPA has no server code. Data, auth (Better Auth handler) and file uploads go through the Hono API.
+- The SPA has no server code. Data, auth and file uploads go through the API.
 - Do not add an alternative to a listed choice (for example Prisma, ESLint, Prettier, NextAuth, Express, Formik, inversify, tsyringe, Effect) unless the user asks.
 - Need something not listed? Prefer the standard library or a dependency the project already has. Ask before you add a new framework-level dependency.
 - Import alias: `@/*` in every app and package `tsconfig.json`, mapped to `./src/*`, or to `./*` when the package has no `src/`. Use it instead of `../` chains. Each package's `@/` points at its own root; import other workspace packages by package name, never through an alias. The bundler or runtime must resolve the alias too (Vite, Expo, Vitest, the Node build); check with `find-docs`.
 
 ## Per project (ask the user)
 
-Deployment and hosting (the pipeline around it is in `pipeline-standards`), telemetry backend, background jobs, realtime, rate limiting, storage provider.
+Auth, deployment and hosting (the pipeline around it is in `pipeline-standards`), telemetry backend, background jobs, realtime, rate limiting, storage provider.

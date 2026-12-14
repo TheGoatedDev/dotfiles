@@ -36,7 +36,7 @@ apps/
     lib/
 packages/
   db/
-    src/schema/<module>.ts # one file per owning module, plus auth.ts
+    src/schema/<module>.ts # one file per owning module
     src/schema/index.ts
     src/client.ts
     drizzle.config.ts
