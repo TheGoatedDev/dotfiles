@@ -45,7 +45,7 @@ impl Driver for WebhookDriver {
 }
 
 #[quint_run(
-    spec = "../packages/specs/webhook.qnt",
+    spec = "../../packages/specs/webhook.qnt", // relative to the crate, at apps/<name>
     main = "fixed",
     max_samples = 50,
     max_steps = 12

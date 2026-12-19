@@ -45,7 +45,7 @@ apps/<consumer>/
   ...<flow>.replay.test.ts | tests/test_<flow>_replay.py | <flow>_replay_test.go | tests/<flow>_replay.rs
 ```
 
-- Add `packages/specs/traces/` to `.gitignore`.
+- Add `packages/specs/traces/` and `_apalache-out/` (written by `quint verify`) to `.gitignore`.
 - Every consumer lists `"@<project>/specs": "workspace:*"` in its `package.json` devDependencies, and its `test` task gets `"dependsOn": ["^traces"]` (merge with any existing `^generate`). A spec change then reruns every consumer's replay.
 - Add `traces` (with `outputs: ["traces/**"]`), `verify` and `kani` to the root `turbo.json` tasks, so `turbo run` knows them in every package.
 
@@ -76,7 +76,7 @@ The `package.json` scripts, with the seed pinned to `0x5eed`:
 Copy the template for the consumer's language from `templates/replay/` and adapt it.
 
 - TS (Vitest), Python (pytest) and Go (`testify/require`): hand-written. Each reads `packages/specs/traces/*.itf.json`, runs one test per trace, and needs no ITF library.
-- Rust: `quint-connect`. It runs `quint run --mbt` itself, so `quint` must be on `PATH`. The crate's `package.json` lists `@informalsystems/quint` and Turbo puts `node_modules/.bin` on `PATH`. The `test` script sets the seed at build time: `QUINT_SEED=0x5eed cargo nextest run --locked -p <crate>`. Add `QUINT_SEED` to the task's `env`. Dev-dependencies: `quint-connect`, `serde` and `anyhow`, which the `switch!` macro needs.
+- Rust: `quint-connect`. It runs `quint run --mbt` itself, so `quint` must be on `PATH`. The crate's `package.json` lists `@informalsystems/quint` and Turbo puts `node_modules/.bin` on `PATH`. The `test` script sets the seed, which quint-connect reads at build time: `QUINT_SEED=0x5eed cargo nextest run --locked -p <crate>`. Dev-dependencies: `quint-connect`, `serde` and `anyhow`, which the `switch!` macro needs.
 
 Adapting a template:
 
@@ -84,36 +84,42 @@ Adapting a template:
 2. Map each spec action to a call into the real code. Unknown actions fail the test.
 3. Compare only the spec variables the real code exposes (`balance`, `seen`). Spec-only bookkeeping such as `credits` stays out.
 4. Variables arrive prefixed with the module path (`fixed::webhook::balance`). The TS, Python and Go templates strip the prefix. Rust names it with `#[serde(rename = "...")]`.
-5. Fix spec paths to the consumer's depth in the repo (`../../packages/specs` from `apps/<name>`).
+5. Spec paths are relative to the package root and assume a package at `apps/<name>` (`../../packages/specs`). Change them for another depth.
 
 Prove the replayer can fail, once, when you write it: plant a bug in the real code (for example, dedupe only consecutive retries), run the replay, see it fail, revert. Put the failing output in your report. Never commit the planted bug or a switch for it.
 
 ## Kani
 
-For Rust crates on the risk list. Proofs sit next to the code:
+For pure functions in Rust crates on the risk list: arithmetic, parsers, bounds checks. Proofs sit next to the code:
 
 ```rust
+/// Returns the new refunded total, or None when the refund would exceed the payment.
+pub fn refund(paid: u64, refunded: u64, request: u64) -> Option<u64> {
+    let total = refunded.checked_add(request)?;
+    (total <= paid).then_some(total)
+}
+
 #[cfg(kani)]
 mod proofs {
     use super::*;
 
     #[kani::proof]
-    #[kani::unwind(4)]
-    fn retry_never_double_credits() {
-        let id: i64 = kani::any();
-        let amount: i64 = kani::any();
-        kani::assume(amount > 0 && amount < 1_000_000);
-        let mut ledger = Ledger::default();
-        ledger.handle(id, amount);
-        ledger.handle(id, amount);
-        assert_eq!(ledger.balance, amount);
+    fn refund_never_exceeds_payment() {
+        let (paid, refunded, request): (u64, u64, u64) = (kani::any(), kani::any(), kani::any());
+        kani::assume(refunded <= paid);
+        if let Some(total) = refund(paid, refunded, request) {
+            assert!(total <= paid);
+            assert!(total >= refunded);
+        }
     }
 }
 ```
 
-- Allow the cfg, or `clippy -D warnings` fails: `[lints.rust] unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }` in the crate's `Cargo.toml`.
+- Keep std collections, env, IO and async out of the code a proof reaches. A proof over a `BTreeSet` ran for more than 10 minutes without finishing, and Kani 0.68.0 crashes compiling `std::env::var`. Protocol state belongs in the Quint spec, not in Kani.
+- Allow the cfg, or `-D warnings` fails on `unexpected cfg condition name: kani`: `[lints.rust] unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }` in the crate's `Cargo.toml`.
 - Script `kani`: `cargo kani -p <crate>`. Turbo task inputs are the same as `test`.
 - Keep each proof bounded (`#[kani::unwind]`, `kani::assume`). An unbounded loop does not finish.
+- Prove the proof can fail, once: break the function (drop the bound check), see `VERIFICATION:- FAILED`, revert.
 
 ## Property tests
 
@@ -137,7 +143,7 @@ Test properties, not examples: a round trip returns the input, a sum never goes 
 
 ## Pins
 
-- `@informalsystems/quint` exact in the pnpm catalog: `0.35.0`.
+- `@informalsystems/quint` exact in the pnpm catalog: `0.35.0`. Quint pulls in `protobufjs`, whose build script pnpm blocks, and `pnpm install --frozen-lockfile` fails in CI with `ERR_PNPM_IGNORED_BUILDS`. Quint does not need that script: deny it with `pnpm approve-builds '!protobufjs'`, which writes `allowBuilds: { protobufjs: false }` to `pnpm-workspace.yaml`.
 - Apalache: `--apalache-version=0.62.4` on every `quint verify`.
 - `quint-connect` `=0.1.2`.
 - Kani `0.68.0`.

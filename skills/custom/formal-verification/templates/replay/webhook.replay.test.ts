@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { Ledger } from "./ledger";
 
-const TRACES = join(import.meta.dirname, "../packages/specs/traces");
+// Paths are relative to the package root (Vitest runs there), for a package at apps/<name>.
+const TRACES = join(process.cwd(), "../../packages/specs/traces");
 
 // ITF encodes ints as {"#bigint": "1"}, sets as {"#set": [...]}, maps as {"#map": [[k, v]]}.
 type Itf = { "#bigint": string } | { "#set": Itf[] } | Itf[] | Record<string, unknown>;

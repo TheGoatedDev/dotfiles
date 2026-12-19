@@ -14,7 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const traceDir = "../packages/specs/traces"
+// Relative to the package dir (go test runs there), for a package at apps/<name>.
+const traceDir = "../../packages/specs/traces"
 
 // ITF encodes ints as {"#bigint": "1"} and sets as {"#set": [...]}.
 type itfInt struct {

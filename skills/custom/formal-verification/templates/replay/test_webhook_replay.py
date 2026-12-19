@@ -11,7 +11,8 @@ import pytest
 
 from ledger import Ledger
 
-TRACES = sorted((Path(__file__).parent.parent / "packages/specs/traces").glob("*.itf.json"))
+# Paths are relative to the package root (pytest runs there), for a package at apps/<name>.
+TRACES = sorted((Path.cwd() / "../../packages/specs/traces").glob("*.itf.json"))
 
 
 # ITF encodes ints as {"#bigint": "1"}, sets as {"#set": [...]}, maps as {"#map": [[k, v]]}.
