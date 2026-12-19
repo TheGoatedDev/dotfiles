@@ -420,6 +420,7 @@ CLAUDE_PLUGINS=(
   caveman 'https://github.com/JuliusBrussee/caveman.git#v3.1.0' caveman
   ponytail 'https://github.com/DietrichGebert/ponytail.git#v5.1.0' ponytail
   impeccable 'https://github.com/pbakaus/impeccable.git#skill-v4.8.0' impeccable
+  taste-skill 'https://github.com/Leonxlnx/taste-skill.git#v2.6.0' taste-skill
   # rea: tags lack .claude-plugin/ and #ref can't be a SHA; main's marketplace.json pins npm rea-agents
   rea 'https://github.com/morluto/rea.git' rea
   claude-plugins-official anthropics/claude-plugins-official posthog

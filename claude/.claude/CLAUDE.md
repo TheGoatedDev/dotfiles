@@ -45,6 +45,8 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 ## Design
 
 - `impeccable` — design craft (Claude plugin `impeccable@impeccable`; `/impeccable polish|audit|critique|…`); PRODUCT.md/DESIGN.md
+- `taste-skill:design-taste-frontend` — art direction + build/critique websites, landing pages, portfolios, dashboards; checks result in headless Chrome (Claude plugin `taste-skill@taste-skill`)
+- `taste-skill:taste-copywriting` — plain-language website/UI copy: landing pages, buttons, forms, errors
 - `web-design-guidelines` — audit UI vs Vercel Web Interface Guidelines
 
 ## Platforms
