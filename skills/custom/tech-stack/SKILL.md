@@ -14,7 +14,7 @@ Look up current docs with `find-docs` before you write setup code for any item b
 These apply in every project, new or existing. When one is missing, add it. When the project uses an alternative (for example ESLint instead of Biome), keep it and ask before you swap.
 
 - Toolchain pins: `packageManager` (`pnpm@<version>`) in the root `package.json`, and the Node version in `.node-version`. CI reads both.
-- Lint / format: Biome. CI also runs `typos` and `actionlint` (`pipeline-standards`).
+- Lint / format: Biome with the Ultracite preset (`ultracite check`, `ultracite fix`). CI also runs `typos` and `actionlint` (`pipeline-standards`).
 - Git hooks: Husky, lint-staged, commitlint and the `pre-push` audit, as in the Git hooks row.
 - Vulnerabilities: `pnpm audit --prod --audit-level high`, in `pre-push` and CI.
 - Version pins: exact versions in the pnpm catalog (`catalogMode: strict`, `saveExact: true`), checked with `syncpack lint` (see `folder-structure`, Version pinning).
@@ -27,8 +27,8 @@ These apply in every project, new or existing. When one is missing, add it. When
 | Language | TypeScript (strict). Go for services and CLIs, Rust for services and workers where performance justifies it, Python where its ecosystem is the reason (ML, data) and for scripts | `go-stack`, `rust-stack`, `python-stack` |
 | Runtime / package manager | Node + pnpm (workspaces, catalogs) | `pnpm` |
 | Monorepo | Turborepo, only when there are several packages | `turborepo` |
-| Lint / format | Biome | |
-| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `biome check --write` on staged files (plus `gofumpt`, `rustfmt`, and `ruff format` + `ruff check --fix` when the repo has Go, Rust or Python), and the version pin check when a manifest is staged. `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). `pre-push`: `pnpm audit --prod --audit-level high`, then `turbo run audit` (the Go, Rust and Python scanners, when the repo has them). Typecheck and tests stay in CI | `pipeline-standards` |
+| Lint / format | Biome with the Ultracite preset. Set up with `pnpm dlx ultracite init --pm pnpm --linter biome --frameworks <react vitest drizzle turborepo …> --integrations husky lint-staged`. No `--agents`, `--editors` or `--hooks`: the skills cover agent rules. `biome.jsonc` extends `ultracite/biome/core` plus one preset per framework (for example `ultracite/biome/react`). Pin `ultracite` and `@biomejs/biome` in the catalog | |
+| Git hooks | Husky at the repo root. `pre-commit`: lint-staged runs `ultracite fix` on staged files (plus `gofumpt`, `rustfmt`, and `ruff format` + `ruff check --fix` when the repo has Go, Rust or Python), and the version pin check when a manifest is staged. `commit-msg`: commitlint with `@commitlint/config-conventional` (Release Please reads Conventional Commits). `pre-push`: `pnpm audit --prod --audit-level high`, then `turbo run audit` (the Go, Rust and Python scanners, when the repo has them). Typecheck and tests stay in CI | `pipeline-standards` |
 | Web framework | TanStack Router (file-based routes) + Vite, client-only SPA. TanStack Start only when a page needs SSR or SEO, and ask first | |
 | Server state | TanStack Query (router integration) | |
 | API | Hono + `@hono/zod-openapi` | `api-standards` |

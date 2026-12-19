@@ -95,7 +95,7 @@ Do not test for a bot author. That also skips other bots.
 
 ### `ci.yml`
 
-- Checks only: Biome, typecheck and Vitest, plus the Go, Rust and Python checks below when the repository has them. No deployment. Read-only permissions.
+- Checks only: Biome (`ultracite check`), typecheck and Vitest, plus the Go, Rust and Python checks below when the repository has them. No deployment. Read-only permissions.
 - One job. Install once, then `turbo run lint typecheck test --affected`, then `pnpm audit --prod --audit-level high` and `turbo run audit` on every package (not `--affected`: a new advisory can hit unchanged code). Turbo runs the tasks in parallel on the runner. Check out with enough history to compare with the base branch (`fetch-depth: 0`).
 - When the project has an API, the same job also runs the two checks from `api-standards`: the generated client matches the code, and `oasdiff breaking` passes.
 - Every repository also runs `typos` and `actionlint`, and the version pin checks from `folder-structure` (Version pinning) for each language it has.
