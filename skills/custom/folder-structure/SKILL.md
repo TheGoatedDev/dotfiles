@@ -47,6 +47,7 @@ packages/
     gen/schema/            # JSON Schema exported from Zod
     gen/go/  gen/rust/  gen/python/  # payload types per language, when the repo has them
   api-client/              # Kubb output (api-standards), src/<service>/ per API spec
+  specs/                   # Quint specs of risky flows, traces/ generated (formal-verification)
   ui/  i18n/  telemetry/  config/
 ```
 
@@ -68,6 +69,7 @@ packages/
 ## Packages
 
 - Create a package only when two or more apps share the code.
+- `packages/specs` holds Quint specs, one `<flow>.qnt` per flow, when the project has any. It is the exception to the rule above: a spec has consumers in several languages. Its `traces` task writes `traces/` (gitignored); each consumer depends on `@<project>/specs` and runs `dependsOn: ["^traces"]` before `test`. Layout, scripts and replay tests are in `formal-verification`.
 - Scope every package with the project name: `@<project>/db`, `@<project>/contracts`. They are not published.
 - `packages/db` holds the migrations, in the main backend's language. Only that language migrates.
   - TS main: the Drizzle schema, the client and `drizzle/`. The API, the worker and scripts import `@<project>/db`.

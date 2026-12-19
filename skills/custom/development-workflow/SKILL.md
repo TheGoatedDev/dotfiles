@@ -16,7 +16,7 @@ Six phases, in order. Do not start a phase before the one before it is complete.
 | 5. Dogfood | The change used in a real browser, with screenshots |
 | 6. Report | What was built, what was checked, what was not |
 
-Related skills: `tech-stack` for library choices, `api-standards` for endpoints, `o11y-standards` for wide-event fields, `pipeline-standards` for CI, `agent-browser` for the dogfood run.
+Related skills: `tech-stack` for library choices, `api-standards` for endpoints, `o11y-standards` for wide-event fields, `pipeline-standards` for CI, `formal-verification` for specs of risky flows, `agent-browser` for the dogfood run.
 
 ## When it applies
 
@@ -33,6 +33,7 @@ The user's policies stay in force in every case: a confirmed bug gets a failing 
 - Look up facts yourself: the code, existing issues, the docs. Ask the user only for decisions.
 - When an issue exists, read it first, with its comments. Do not ask again about decisions it already records. Grill on the gaps and on how to build it.
 - A bug needs a short grill: how to reproduce it, and what the correct behaviour is.
+- When a flow matches the risk list in `formal-verification` (money, auth, concurrency, retries, sagas, state machines), ask: "Spec <flow> in Quint?" The user decides.
 
 ## 2. Plan
 
@@ -58,6 +59,9 @@ Issue: <issue ID or "none">
   - Wide-event fields:
   - Tests:
 
+## Verification
+- <spec file>: invariants <names>. Consumers: <paths>.
+
 ## Acceptance criteria
 1. <observable behaviour>
 
@@ -71,6 +75,7 @@ Issue: <issue ID or "none">
 Rules:
 
 - Each slice is vertical: a working change through every layer it touches, which can be shown alone. No layer-only slices.
+- A spec from the Verification section is slice 1. Its `test` and `verify` scripts pass before any implementation slice starts, and each implementation slice includes its replay test.
 - Each acceptance criterion is something a user can observe. The dogfood script covers every one.
 - Write "None." in a section that is empty. Do not delete it.
 - **Gate:** show the plan to the user. Write no product code until the user approves it.
@@ -87,7 +92,7 @@ Rules:
 
 After the last slice, run every automated check on the whole repository, not only the packages you touched:
 
-1. Everything `ci.yml` runs: Biome, typecheck, Vitest.
+1. Everything `ci.yml` runs: Biome, typecheck, Vitest, and `verify` when the change touched `packages/specs`.
 2. Playwright E2E, when the project has it.
 3. The `a11y-test` skill, when the change has UI.
 4. The affected `ci.yml` jobs under `act`, when the change touched a file that triggers a local run (see `pipeline-standards`, Local runs).

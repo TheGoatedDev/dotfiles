@@ -79,6 +79,7 @@ GitHub bills each job separately and rounds it up to a whole minute. Standard ru
 | `deploy-prod.yml` | `release: published`, `workflow_dispatch` | Deploy a tag to production |
 | `_deploy.yml` | `workflow_call` | The one deployment implementation |
 | `_teardown.yml` | `workflow_call` | The one cleanup implementation |
+| `verify-nightly.yml` | `schedule`, `workflow_dispatch` | Deep model checking and random-seed simulation of `packages/specs`. Only when the repository has specs (template in `formal-verification`). |
 
 A library or CLI that deploys nothing needs only `ci.yml` and `versioning.yml`. Its publish step runs in `versioning.yml` when a release is created.
 
@@ -106,6 +107,7 @@ Do not test for a bot author. That also skips other bots.
   4. Go: `sqlc diff`, then `sqlc vet`.
   5. Rust: `cargo sqlx prepare --check`.
   6. Python, when it is not the owner: `sqlacodegen` output matches the committed models.
+- When the repository has `packages/specs`, the same job installs `actions/setup-java` (Temurin 21), caches `~/.quint`, and runs `turbo run verify --affected` after the other tasks. With Kani proofs it also installs Kani and runs `turbo run kani --affected`. Versions and cache paths are in `formal-verification`.
 - No E2E tests here. They run against a deployed environment (see `deploy-review.yml` and `deploy-uat.yml`).
 - Draft pull requests do not run CI. It starts when the pull request is marked ready. `workflow_dispatch` runs it by hand on any branch.
 
