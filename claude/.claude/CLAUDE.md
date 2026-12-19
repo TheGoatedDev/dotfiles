@@ -11,8 +11,13 @@ Source of truth for what should be installed: Dotfiles `manifest.yaml` `skills.p
 - `grill-with-docs` — design interview while writing ADRs/glossary
 - `domain-modeling` — sharpen domain model; CONTEXT.md + ADRs
 - `development-workflow` — build process for features/non-trivial bugs: grill → approved plan file → slices with tests → full test round → browser dogfood with screenshots
+- `formal-verification` — spec risky flows before building; see Verification below
 - `writing-whip` — kill AI writing tropes/behaviours at generation; replies, docs, outbound copy (tropes.fyi/whip)
 - `ponytail` — laziest solution that works (Claude plugin `ponytail@ponytail`, always-on; `/ponytail lite|full|ultra|off`)
+
+## Verification
+
+- `formal-verification` — Quint specs + ITF trace replay (TS/Py/Go/Rust), Kani, property tests; risk list, CI tiers, templates
 
 ## Secrets
 
